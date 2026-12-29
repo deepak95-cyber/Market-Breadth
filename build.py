@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import ipos
+import sectors
 
 HERE = Path(__file__).parent
 SESSIONS = 1250            # history shown, about five years
@@ -23,6 +24,7 @@ HI_WINDOWS = {"1m": 21, "3m": 63, "6m": 126, "52w": 252}
 GAINS = [1, 5, 10, 20, 30, 60, 90, 125, 180, 250]
 INDICES = {"nifty": "nifty 50", "mid": "nifty midcap 100", "small": "nifty smallcap 100",
            "n500": "nifty 500", "vix": "india vix"}
+ALL = INDICES | sectors.INDEX_FILES
 UA = {"User-Agent": "Mozilla/5.0 (personal market breadth research)"}
 
 
@@ -30,7 +32,9 @@ UA = {"User-Agent": "Mozilla/5.0 (personal market breadth research)"}
 def load(eod, cls):
     daily = Path(eod) / "daily"
     idx = {}
-    for k, name in INDICES.items():
+    for k, name in ALL.items():
+        if not (daily / f"{name}.csv").exists():
+            continue
         d = pd.read_csv(daily / f"{name}.csv", usecols=["Date", "Open", "High", "Low", "Close"])
         idx[k] = d.drop_duplicates("Date", keep="last").set_index("Date").tail(BARS + 5)
     frames = []
@@ -82,7 +86,7 @@ def parse_indices(raw, day):
     d["k"] = d["Index Name"].str.strip().str.lower()
     d = d.set_index("k")
     out = {}
-    for k, name in INDICES.items():
+    for k, name in ALL.items():
         if name in d.index:
             r = d.loc[name]
             v = pd.to_numeric(r[["Open Index Value", "High Index Value", "Low Index Value", "Closing Index Value"]], errors="coerce")
@@ -157,8 +161,8 @@ def compute(px, idx, cls):
     universes = {"liquid": traded & (turn >= MIN_TURNOVER), "all": traded}
     keep = days[-SESSIONS:]
     out = {"dates": list(keep), "index": {}, "u": {}}
-    for k, d in idx.items():
-        d = d.reindex(days)
+    for k in INDICES:
+        d = idx[k].reindex(days)
         out["index"][k] = {c[0].lower(): [None if pd.isna(x) else round(float(x), 2) for x in d[c].loc[keep]]
                            for c in (["Open", "High", "Low", "Close"] if k in ("small", "nifty", "n500") else ["Close"])}
         if k in ("small", "nifty", "n500"):
@@ -205,7 +209,8 @@ def compute(px, idx, cls):
                      round(float(turn.at[t, s]) / 1e7, 1), g])
     stocks = {"date": t, "industries": inds, "gains": GAINS,
               "cols": ["symbol", "name", "industry", "close", "highs", "lows", "belowHigh", "rs", "turnoverCr", "gain"], "rows": rows}
-    return out, stocks
+    panel = {"C": Cf, "H": H, "L": L, "V": V, "liq": universes["liquid"]}
+    return out, stocks, panel
 
 
 def main():
@@ -219,15 +224,22 @@ def main():
     bhavs = []
     if a.topup:
         px, idx = topup(px, idx, bhavs=bhavs)
-    series, stocks = compute(px, idx, cls)
+    series, stocks, panel = compute(px, idx, cls)
     series["built"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     try:                                     # the IPO page must never stop the breadth page
         ipo = ipos.build(a.eod, cls, stocks, stocks["date"], bhavs, a.topup, fetch)
     except Exception as e:
         ipo = None
         print("IPO page not rebuilt:", repr(e))
+    try:
+        sect = sectors.build(panel, cls, idx)
+    except Exception as e:
+        sect = None
+        print("Sector pages not rebuilt:", repr(e))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     (out / "series.json").write_text(json.dumps(series, separators=(",", ":"), allow_nan=False))
+    if sect:
+        (out / "sectors.json").write_text(json.dumps(sect, separators=(",", ":"), allow_nan=False))
     if ipo:
         (out / "ipos.json").write_text(json.dumps(ipo, separators=(",", ":"), allow_nan=False))
     body = ",\n".join(json.dumps(r, separators=(",", ":"), allow_nan=False) for r in stocks.pop("rows"))

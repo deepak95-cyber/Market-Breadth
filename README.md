@@ -28,6 +28,8 @@ Then open http://localhost:8000.
 | `ipos.py` | The IPO page: NSE's issue calendar and subscription, and the strong, watch and avoid rule. |
 | `ref/ipo_saved.csv` | Issue list used only when NSE's feed cannot be read. |
 | `site/index.html`, `site/app.js` | The Breadth tab. |
+| `sectors.py` | Sectors and Sub-sectors: scores, leaders, rotation. The rules are near the top. |
+| `site/sectors.html`, `site/subsectors.html`, `site/sectors.js`, `site/base.css` | The Sectors and Sub-sectors tabs. |
 | `site/ipos.html`, `site/ipos.js` | The IPOs tab. |
 
 ## Data

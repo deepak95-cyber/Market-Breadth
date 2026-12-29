@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sectors · NSE Breadth Board</title>
+<meta name="claude:search" content="NSE sector strength page. Ranks sectors by a 0 to 100 score, lists leading stocks, shows a relative rotation chart and a table of NSE sector indices, with a stock finder.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>
+
+.sec{display:grid;grid-template-columns:44px minmax(0,1fr) 200px;gap:6px 18px;padding:18px 0;border-top:1px solid var(--line)}.sec>b{font:800 32px/1 "Sofia Sans Condensed",sans-serif;color:var(--mute)}.sec h3{margin:0;font-size:20px;line-height:1.2}.sec h3 small{font-size:14px;font-weight:600;margin-left:10px}
+.sc{text-align:right}.sc b{font:800 34px/1 "Sofia Sans Condensed",sans-serif}.sc .bar{margin-top:6px}.facts{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:14px;color:var(--mute);margin:6px 0 10px}.facts b{color:var(--ink)}.facts b.up{color:var(--up)}.facts b.dn{color:var(--dn)}
+@media(max-width:700px){.sec{grid-template-columns:30px minmax(0,1fr) 74px}.sec>b{font-size:24px}.chips{grid-column:1/-1}}
+.best{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:28px 36px}.best h3{margin:0 0 4px;font-size:17px}.best td,.best th{padding:7px 5px}
+#rrg svg{width:100%;height:520px;display:block}@media(max-width:700px){#rrg svg{height:420px}}#rrg text{font:600 13px "Instrument Sans",sans-serif;fill:var(--ink)}#pick{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}#pick button{min-height:36px;padding:0 10px;font-size:13px}#rd{min-height:26px;font-size:15px}
+#fr{padding:14px 0;font-size:16px}#fr b{font-size:18px}
+</style></head><body>
+<header class="w"><div class="tabs" role="navigation" aria-label="Pages"><a href="index.html">Breadth</a><a href="sectors.html" aria-current="page">Sectors</a><a href="subsectors.html">Sub-sectors</a><a href="ipos.html">IPOs</a></div>
+<div class="top"><div><h1>Sectors</h1><p id="when">Loading sector data…</p></div></div></header>
+<main class="w">
+<section><div class="top"><div><h2>Sector ranking</h2><p>Strongest first. The score blends how many stocks are in good shape with how the sector has moved.</p></div><div class="seg" id="all"><button data-v="top" aria-pressed="true">Top 7</button><button data-v="all" aria-pressed="false">All sectors</button></div></div><div id="rank"></div></section>
+<section><div class="top"><div><h2>Strongest stocks in the top 7</h2><p>Highest RS rating in each sector. Click a name for its chart.</p></div><button id="copy" style="margin-bottom:16px">Copy all for TradingView</button></div><div class="best" id="best"></div></section>
+<section><h2>Sector rotation</h2><p>NSE sector indices against the Nifty MidSmallcap 400. Right means stronger than the benchmark, up means getting stronger. Sectors usually turn clockwise. Each tail is the last six points, and the dot is now.</p>
+<div class="row"><div class="seg" id="mode"><button data-v="weekly" aria-pressed="true">Weekly</button><button data-v="daily" aria-pressed="false">Daily</button></div></div><div id="rrg"></div><div id="rd"></div><div id="pick" role="group" aria-label="Sectors shown"></div></section>
+<section><h2>NSE sector indices</h2><p>Ranked on 1-month, 3-month and 1-year return and distance from the one-year high. 100 is strongest.</p><div class="scroll"><table id="idx"></table></div></section>
+<section><h2>Find a stock</h2><p>Any liquid NSE stock: its sector, rating and distance from the high.</p><label>Symbol or company<input id="q" list="ql" autocomplete="off" style="max-width:420px" placeholder="RELIANCE"></label><datalist id="ql"></datalist><div id="fr" aria-live="polite"></div></section>
+<section><h2>Method</h2><p><b>Score.</b> The average of four parts: share of stocks above their 50-day average, share within 15% of their 52-week high, and the sector's percentile rank on median 1-month and 3-month return. Three or more liquid stocks are needed.</p>
+<p><b>Leaders.</b> RS rating of 80 or more, above the 50-day average and within 25% of the 52-week high. <b>Tight</b> means the last ten sessions stayed inside an 8% range. <b>Pullback</b> means at least 5% below the 20-day high and within 3% of the 20-day average.</p>
+<p><b>Support.</b> Share of stocks above a 50-day average that is itself above the 200-day: broad at 60% or more, some from 35%, thin below that.</p>
+<p><b>Rotation.</b> An open approximation, so values differ from the trademarked RRG on paid charts. Sectors follow the NSE classification. Market information, not investment advice.</p></section></main>
+<div id="toast" role="status"></div>
+<script src="sectors.js"></script></body></html>
