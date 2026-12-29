@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NSE Breadth Board</title>
+<meta name="claude:search" content="Market breadth dashboard for Indian (NSE) stocks. Stacked chart of net 52-week highs, Nifty Smallcap 100 and the share of stocks above their 20, 50 and 200-day averages, plus a daily market read, fresh highs and lows, heatmap, industry clusters, momentum and RS rating lists, session log and position sizer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111416);--ink:light-dark(#14181b,#eceff0);--mute:light-dark(#5c666d,#9aa5ab);--line:light-dark(#dfe3e5,#2b3135);--soft:light-dark(#f3f5f6,#1b2023);
+--up:light-dark(#0b8068,#2fb497);--dn:light-dark(#d23a28,#f0675a);--up2:light-dark(#8cc7ba,#23695b);--dn2:light-dark(#f0aba2,#83392f);--mid:light-dark(#c9a13a,#b08c33);
+--upbg:light-dark(#d3ecd6,#17352c);--dnbg:light-dark(#ffd9d6,#43211e);--p20:light-dark(#ee7fa6,#d9628d);--p50:light-dark(#6fc3bb,#3f9f97);--p200:light-dark(#ac98da,#8973c4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.w{max-width:1240px;margin:auto;padding:0 16px}h1,h2{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}h2{font-size:30px}
+section{padding:36px 0;border-top:1px solid var(--line)}p{margin:6px 0 16px;color:var(--mute);max-width:72ch;font-size:15px}
+button,select,input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 12px}button{cursor:pointer;font-size:14px;font-weight:600}
+button:hover{background:var(--soft)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}:focus-visible{outline:2px solid var(--up);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 14px}.sp{justify-content:space-between}.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--ink)}.hd{display:flex;justify-content:space-between;align-items:start;gap:12px}.hide{border:0;color:var(--mute);font-weight:500}
+section.off>:not(.hd){display:none}canvas{display:block;width:100%;touch-action:pan-y}.up{color:var(--up)}.dn{color:var(--dn)}.scroll{overflow-x:auto}a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{padding:18px 0 0}header h1{font-size:26px}.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+#strip{display:flex;flex-wrap:wrap;gap:6px 24px;padding:14px 0;font-size:15px;color:var(--mute)}#strip b{color:var(--ink)}#strip .up{color:var(--up)}#strip .dn{color:var(--dn)}
+nav{position:sticky;top:0;background:var(--bg);z-index:5;border-block:1px solid var(--line)}nav .w{display:flex;gap:20px;overflow-x:auto;white-space:nowrap}nav a{font-size:14px;font-weight:600;text-decoration:none;padding:12px 0;flex:none}
+#read{padding:26px 0 30px;border:0}#lab{font-size:clamp(40px,7vw,68px)}#say{font-size:18px;color:var(--ink);max-width:78ch}#rs{height:38px;display:flex;gap:0;cursor:crosshair}#rs i{flex:1}
+.keys{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute);margin-top:8px}.keys i{display:inline-block;width:11px;height:11px;margin-right:6px}.keys b{color:var(--ink)}#rd{font-size:14px;min-height:42px;padding-top:6px}
+</style>
+<header class="w"><div class="top"><h1>NSE Breadth Board</h1><div class="seg" id="uni" role="group" aria-label="Stocks counted"><button data-v="liquid">Liquid stocks</button><button data-v="all">All NSE stocks</button></div></div>
+<div id="strip">Loading market data…</div></header>
+<nav aria-label="Sections"><div class="w"><a href="#stack">Breadth stack</a><a href="#hl">Highs and lows</a><a href="#heat">Heatmap</a><a href="#line">Trend chart</a><a href="#clus">Industry clusters</a><a href="#mom">Momentum</a><a href="#high">52-week highs</a><a href="#rsr">RS rating</a><a href="#log">Session log</a><a href="#size">Position sizer</a><a href="#how">Method</a></div></nav>
+<main class="w">
+<section id="read"><h2 id="lab">&nbsp;</h2><p id="say"></p>
+<div class="row sp"><b>How the read has changed</b><div class="seg" id="rr" role="group" aria-label="Read range"><button data-v="63">3 months</button><button data-v="125">6 months</button><button data-v="250">1 year</button></div></div>
+<div id="rs" role="img" aria-label="Market read for each session, oldest on the left"></div><div id="rd"></div><div class="keys" id="rk"></div></section>
+
+<style>#stack{padding-top:28px}#sc{height:860px}@media(max-width:700px){#sc{height:760px}}#nt{display:flex;flex-wrap:wrap;gap:6px 28px;margin:0 0 12px;font-size:15px}#nt b{font-size:22px;font-family:"Sofia Sans Condensed",sans-serif}</style>
+<section id="stack"><div class="hd"><h2>Breadth stack</h2></div>
+<p>Net new 52-week highs, the index, and the share of stocks above their 20, 50 and 200-day averages on one time axis. Point at any day to read every pane.</p>
+<div id="nt"></div>
+<div class="row"><div class="seg" id="si" role="group" aria-label="Index"><button data-v="small">Smallcap 100</button><button data-v="nifty">Nifty 50</button><button data-v="n500">Nifty 500</button></div>
+<div class="seg" id="sr" role="group" aria-label="Range"><button data-v="125">6M</button><button data-v="250">1Y</button><button data-v="400">19M</button><button data-v="750">3Y</button><button data-v="1250">5Y</button></div></div>
+<canvas id="sc" role="img" aria-label="Stacked breadth chart"></canvas></section>
+
+<style>#bars{display:grid;grid-template-columns:44px minmax(0,1fr) 74px minmax(0,1fr) 74px;gap:10px 12px;align-items:center;font-size:15px}#bars .l{display:flex;justify-content:end;align-items:center;gap:8px}#bars .h{display:flex;align-items:center;gap:8px}#bars i{height:26px;min-width:2px;flex:none}#bars .n{text-align:center;font:800 26px "Sofia Sans Condensed",sans-serif}#bars small{color:var(--mute);font-size:13px}</style>
+<section id="hl"><div class="hd"><h2>Fresh highs against fresh lows</h2></div><p>Stocks that traded beyond their highest or lowest intraday price of the window. A stock at a 52-week high also counts in the shorter windows.</p><div id="bars"></div></section>
+
+<style>.hm{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;align-items:center;font-size:14px}.hm .c{display:flex;height:30px;gap:1px}.hm .c i{flex:1}@media(max-width:600px){.hm{grid-template-columns:minmax(0,1fr)}}</style>
+<section id="heat"><div class="hd"><h2>Heatmap</h2></div><p>One cell per session, latest on the right. Teal is broad strength, red is broad weakness, stronger colour is more extreme. Monthly thrust is stocks up 25% or more in 20 sessions minus those down 25% or more.</p>
+<div class="row"><div class="seg" id="hr" role="group" aria-label="Heatmap range"><button data-v="60">60 days</button><button data-v="125">6 months</button><button data-v="250">1 year</button></div></div><div class="hm" id="hm"></div><div id="hd" style="font-size:14px;min-height:28px;padding-top:8px;color:var(--mute)">Point at a cell to read that day.</div></section>
+
+<style>#lc{height:340px}</style>
+<section id="line"><div class="hd"><h2>Trend chart</h2></div><p id="ld"></p>
+<div class="row"><div class="seg" id="lm" role="group" aria-label="Measure"><button data-v="net">Net new highs</button><button data-v="ma">Above averages</button><button data-v="thr">Monthly thrust</button><button data-v="ad">Advance/decline line</button></div>
+<div class="seg" id="lr" role="group" aria-label="Range"><button data-v="125">6 months</button><button data-v="250">1 year</button><button data-v="750">3 years</button><button data-v="1250">5 years</button></div></div>
+<canvas id="lc" role="img" aria-label="Trend chart"></canvas><div class="keys" id="lk"></div></section>
+
+<style>.ind{display:grid;gap:2px}.ind button{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 120px;gap:12px;align-items:center;border:0;border-radius:0;border-bottom:1px solid var(--line);text-align:left;font-weight:500;padding:6px 4px}.ind .b{position:relative;height:14px;background:var(--soft)}.ind .b i{position:absolute;inset:0 auto 0 0}.ind small{color:var(--mute);font-size:13px}.ind .v{text-align:right;font-size:14px}
+@media(max-width:600px){.ind button{grid-template-columns:minmax(0,1fr) 96px}.ind .b{grid-column:1/-1;grid-row:2;height:8px}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;max-height:420px;overflow:auto}.chips a{background:var(--soft);border-radius:4px;padding:6px 9px;font-size:14px;font-weight:600;text-decoration:none}.chips a:hover{text-decoration:underline}.chips small{color:var(--mute);font-weight:500;margin-left:6px;font-size:13px}.fig{font-size:18px;font-weight:600;margin:4px 0 12px}.more{margin-top:10px}</style>
+<section id="clus"><div class="hd"><h2>Where fresh highs cluster</h2></div><p>Industries ranked by the share of their liquid stocks at a 3-month high (dark bar); the pale bar is the 1-month share. Three or more stocks needed. Click one to list its stocks.</p><div class="row" data-x="clus"></div><div class="ind" id="cl"></div></section>
+<section id="mom"><div class="hd"><h2>Broad momentum</h2></div><p>Count how many stocks gained at least a set amount over a set number of sessions, to tell a broad advance from a few stocks doing the work.</p>
+<div class="row"><label>Industry<select id="mi"></select></label><label>Gain of at least<select id="mg"></select></label><label>Over the last<select id="mw"></select></label></div><div class="row" data-x="mom"></div><div class="fig" id="mf"></div><div class="chips" id="mc"></div><div class="ind" id="ml"></div></section>
+<section id="high"><div class="hd"><h2>52-week highs</h2></div><p>Stocks at a fresh high on the last session, or sitting close to their 52-week high.</p>
+<div class="row"><label>Show<select id="hs"><option value="8">New 52-week highs</option><option value="4">New 6-month highs</option><option value="2">New 3-month highs</option><option value="1">New 1-month highs</option><option value="w">Within a % of the 52-week high</option></select></label><label>Within (%)<input id="hp" type="number" min="0.5" max="30" step="0.5" value="5" style="width:110px"></label><label>Industry<select id="hi"></select></label></div><div class="row" data-x="high"></div><div class="fig" id="hf"></div><div class="chips" id="hc"></div></section>
+<section id="rsr"><div class="hd"><h2>RS rating</h2></div><p>One-year relative strength ranked 1 to 99 among liquid stocks, with the latest three months counting double. 99 has beaten almost everything else.</p>
+<div class="row"><label>Rating at least<input id="rm" type="number" min="1" max="99" value="80" style="width:110px"></label><label>Industry<select id="ri"></select></label></div><div class="row" data-x="rsr"></div><div class="fig" id="rf"></div><div class="chips" id="rc"></div><div class="ind" id="rl"></div></section>
+
+<style>table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:14px;color:var(--mute);font-weight:600}.name{text-align:left}@media(max-width:600px){table{font-size:13px}.name{position:sticky;left:0;background:var(--bg)}}</style>
+<section id="log"><div class="hd"><h2>Session log</h2></div><p>Newest first. Net figures are new highs minus new lows.</p><div class="row"><div class="seg" id="gr" role="group" aria-label="Sessions"><button data-v="10">10</button><button data-v="60">60</button><button data-v="125">125</button><button data-v="250">250</button></div><span data-x="log" class="seg"></span></div><div class="scroll"><table id="lt"></table></div></section>
+
+<style>.pz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}.pz input{width:100%}#po{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px;padding:20px;background:var(--soft);border-radius:8px}#po div{font-size:14px;color:var(--mute)}#po b{display:block;color:var(--ink);font:800 30px/1.1 "Sofia Sans Condensed",sans-serif}</style>
+<section id="size"><div class="hd"><h2>Position sizer</h2></div><p>Shares to buy from your stop and the risk you accept. Your entries stay in this browser. A calculator, not a recommendation.</p>
+<div class="row"><div class="seg" id="pd" role="group" aria-label="Direction"><button data-v="1">Long</button><button data-v="-1">Short</button></div><div class="seg" id="pq"><button data-q="1">1% stop</button><button data-q="2">2%</button><button data-q="3">3%</button><button data-q="5">5%</button></div></div>
+<div class="pz"><label>Entry price (₹)<input id="pe" inputmode="decimal" value="500"></label><label>Stop-loss (%)<input id="ps" inputmode="decimal" value="2.5"></label><label>Stop-loss price (₹)<input id="pp" inputmode="decimal"></label><label>Account size (₹)<input id="pa" inputmode="decimal" value="1000000"></label><label>Risk per trade (%)<input id="pr" inputmode="decimal" value="0.5"></label><label>Capital per trade (%)<input id="pk" inputmode="decimal" value="15"></label><label>Targets (in R)<input id="pt" value="2, 3, 5"></label></div><div id="po" aria-live="polite"></div></section>
+
+<section id="how"><div class="hd"><h2>Method</h2></div>
+<p><b>Prices.</b> NSE end-of-day files, adjusted for splits and bonuses but not dividends, through the open eod2_data archive. Companies delisted more than a year ago drop out of the archive, so older readings lean slightly strong.</p>
+<p><b>Stocks counted.</b> Main-board companies only: no SME listings, no funds. Liquid means a median daily traded value of at least ₹5 crore over 50 sessions, judged day by day. Industry and stock lists always use liquid stocks. Industries follow the NSE classification.</p>
+<p><b>Market read.</b> Four checks, one point each way: net 1-month highs above or below zero; net 6-month highs above or below zero; share above the 50-day average at 55% or more, or 45% or less; and that share up or down 2 points in five sessions. +3 or more is broad strength, +1 or +2 healthy, 0 mixed, −1 or −2 soft, −3 or less broad weakness.</p>
+<p><b>Shading on the 52-week pane.</b> Green after three sessions in a row of net new highs, red after three of net new lows, blank otherwise. Net figures there are a percentage of stocks counted.</p>
+<p><b>Index averages.</b> 10, 20 and 50-day exponential, 200-day simple.</p>
+<p>Market information, not investment advice. Breadth helps judge risk, not direction.</p></section>
+</main><div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:14px;display:none;z-index:9"></div>
+<script src="app.js"></script></body></html>

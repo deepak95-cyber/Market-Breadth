@@ -1,0 +1,26 @@
+name: Update breadth board
+on:
+  schedule:
+    - cron: "45 14 * * 1-5"   # 20:15 IST
+    - cron: "30 17 * * 1-5"   # 23:00 IST, in case NSE published late
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pandas numpy requests
+      - run: git clone -q --depth 1 https://github.com/BennyThadikaran/eod2_data /tmp/eod2_data
+      - run: python build.py --eod /tmp/eod2_data --topup
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: d
+        uses: actions/deploy-pages@v4
