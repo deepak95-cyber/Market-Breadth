@@ -26,6 +26,7 @@ Then open http://localhost:8000.
 | `build.py` | Every calculation. The liquidity cut, windows and market read rule are near the top. |
 | `ref/classification.csv` | Stocks covered and their NSE industry. Add a line here for a new listing. |
 | `ipos.py` | The IPO page: NSE's issue calendar and subscription, and the strong, watch and avoid rule. |
+| `ref/index_members.csv` | Nifty 50, Midcap 150 and Smallcap 250 members, used only when NSE's lists cannot be read. |
 | `ref/ipo_saved.csv` | Issue list used only when NSE's feed cannot be read. |
 | `site/index.html`, `site/app.js` | The Breadth tab. |
 | `sectors.py` | Sectors and Sub-sectors: scores, leaders, rotation. The rules are near the top. |

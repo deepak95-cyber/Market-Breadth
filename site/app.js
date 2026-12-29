@@ -90,6 +90,28 @@ function lineChart() {
 $('lk').onclick = e => { const n = e.target.closest('[data-n]')?.dataset.n; if (!n) return; off.has(n) ? off.delete(n) : off.add(n); if (off.size && LM[lm()][1].every(s => off.has(s[0]))) off.delete(n); lineChart(); };
 const track = (id, f, set) => { const c = $(id); let q; const go = e => { const x = e.clientX - c.getBoundingClientRect().left; cancelAnimationFrame(q); q = requestAnimationFrame(() => { set(f.at ? f.at(x) : null); f(); }); }; c.onpointermove = go; c.onpointerdown = go; c.onpointerleave = () => { cancelAnimationFrame(q); set(null); f(); }; };
 
+// ---- size groups ----
+const CG = [['Large', 'nifty', 'Nifty 50'], ['Mid', 'mid150', 'Midcap 150'], ['Small', 'small250', 'Smallcap 250'], ['IPO', 'ipo', 'Nifty IPO']]; let ch = null; const capOff = new Set();
+function capsChart() {
+  const c = $('cc'), z = ctxOf(c); if (!z || !S.index.ipo) return; const [g, w, h] = z, ipo0 = S.index.ipo.c.findIndex(x => x != null), from = +cr() === 600 ? Math.max(0, ipo0) : Math.max(0, N - 1 - +cr()), pw = w - 74, X = i => 46 + (i - from) / (L - from) * (pw - 46);
+  const ln = CG.map(([n, k], q) => { const v = S.index[k].c, s = v.findIndex((x, i) => i >= from && x != null); return { n, q, col: css('c' + q), s, v: i => v[i] == null || i < s ? null : 100 * (v[i] / v[s] - 1) }; });
+  const vis = ln.filter(l => !capOff.has(l.n)), all = vis.flatMap(l => Array.from({ length: N - from }, (_, j) => l.v(from + j)).filter(x => x != null)); let mn = Math.min(0, ...all), mx = Math.max(0, ...all); const pd = (mx - mn) * .05 || 1; mn -= pd; mx += pd; const Y = v => 8 + (mx - v) / (mx - mn) * (h - 36), mu = css('mute'), li = css('line');
+  for (const t of ticks(mn, mx, 5)) { g.fillStyle = t ? li : mu; g.fillRect(46, Y(t), pw - 46, 1); g.fillStyle = mu; g.textAlign = 'right'; g.fillText((t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t) + '%', 40, Y(t) + 4); }
+  for (const l of vis) { g.strokeStyle = l.col; g.lineWidth = 2; g.lineJoin = 'round'; g.setLineDash(l.n === 'IPO' ? [6, 3] : []); g.beginPath(); for (let i = from; i <= L; i++) { const v = l.v(i); if (v != null) g.lineTo(X(i), Y(v)); } g.stroke(); } g.setLineDash([]);
+  let last = -99; for (const l of [...vis].sort((a, b) => b.v(L) - a.v(L))) { const y = Math.max(last + 16, Y(l.v(L)) + 4); last = y; g.fillStyle = l.col; g.fillRect(pw + 5, y - 6, 8, 4); g.fillStyle = css('ink'); g.textAlign = 'left'; g.font = '600 13px "Instrument Sans",sans-serif'; g.fillText(l.n, pw + 17, y); } g.font = '13px "Instrument Sans",sans-serif';
+  months(g, from, X, pw, h - 6, mu); const k = ch == null ? L : Math.max(from, ch);
+  if (ch != null) { g.fillStyle = css('ink'); g.fillRect(X(k), 0, 1, h - 26); for (const l of vis) if (l.v(k) != null) { g.fillStyle = l.col; g.beginPath(); g.arc(X(k), Y(l.v(k)), 4, 0, 7); g.fill(); } }
+  $('cd').innerHTML = `${fd(S.dates[from])} to <b style="color:var(--ink)">${fd(S.dates[k])}</b>: ` + ln.map(l => `${l.n} <b class="${cls(l.v(k))}">${l.v(k) == null ? '–' : sg(l.v(k), 1) + '%'}</b>`).join(', ');
+  const best = [...ln].filter(l => l.v(L) != null).sort((a, b) => b.v(L) - a.v(L)); $('ch').textContent = { Large: 'Large caps lead', Mid: 'Mid caps lead', Small: 'Small caps lead', IPO: 'Recent IPOs lead' }[best[0].n] + ', ' + { Large: 'large caps trail', Mid: 'mid caps trail', Small: 'small caps trail', IPO: 'recent IPOs trail' }[best.at(-1).n];
+  capsChart.at = x => Math.max(from, Math.min(L, Math.round(from + (x - 46) / (pw - 46) * (L - from))));
+}
+function capsTables() {
+  if (!S.index.ipo) return $('caps').hidden = true; const nm = (n, q, t) => `<td class="name"><button data-c="${n}" aria-pressed="${!capOff.has(n)}"><i style="background:var(--c${q})"></i>${n} <small>${t}</small></button></td>`;
+  $('ct').innerHTML = '<thead><tr><th class="name">Index</th><th>1D</th><th>1W</th><th>1M</th><th>3M</th><th>1Y</th></tr></thead><tbody>' + CG.map(([n, k, t], q) => { const c = S.index[k].c; return `<tr>${nm(n, q, t)}${[1, 5, 21, 63, 250].map(d => { const v = c[L] != null && c[L - d] != null ? 100 * (c[L] / c[L - d] - 1) : null; return `<td class="${cls(v)}">${v == null ? '–' : sg(v, 1) + '%'}</td>`; }).join('')}</tr>`; }).join('') + '</tbody>';
+  const G = S.caps || []; $('cg').innerHTML = G.length ? '<thead><tr><th class="name">Inside each group</th><th>Median RS</th><th>&gt; 50d</th><th>&gt; 200d</th><th>Near high</th></tr></thead><tbody>' + G.map((x, q) => `<tr><td class="name"><i style="background:var(--c${q})"></i>${x.name} <small>${x.n} stocks</small></td><td>${x.rs ?? '–'}</td>${['a50', 'a200', 'near'].map(k => `<td>${x[k] == null ? '–' : x[k] + '%'}</td>`).join('')}</tr>`).join('') + '</tbody>' : '';
+}
+$('ct').onclick = e => { const n = e.target.closest('[data-c]')?.dataset.c; if (!n) return; capOff.has(n) ? capOff.delete(n) : capOff.add(n); if (capOff.size === 4) capOff.delete(n); capsTables(); capsChart(); };
+
 // ---- sections ----
 function read() {
   const v = U.read[L], nf = S.index.nifty, h1 = Math.max(...nf.h.slice(-252).filter(Boolean)), e = nf.c.slice(-50).reduce((a, b) => a + b, 0) / 50, a = 100 * (nf.c[L] / e - 1), b = 100 * (1 - nf.c[L] / h1);
@@ -152,12 +174,12 @@ function sizer(src) { const d = +pd(), e = num('pe'); if (src === 'pp') { const 
 
 // ---- start ----
 const redo = () => { U = S.u[uni()]; };
-const uni = seg('uni', 'liquid', () => { redo(); page(); }), rr = seg('rr', 125, read), si = seg('si', 'small', stack), sr = seg('sr', innerWidth < 700 ? 125 : 400, stack), hr = seg('hr', innerWidth < 700 ? 60 : 125, heat), lm = seg('lm', 'net', () => { off.clear(); lineChart(); }), lr = seg('lr', 250, lineChart), gr = seg('gr', 10, log), pd = seg('pd', 1, () => sizer());
-const draw = () => { stack(); lineChart(); }, page = () => { top(); read(); heat(); log(); draw(); };
+const uni = seg('uni', 'liquid', () => { redo(); page(); }), rr = seg('rr', 125, read), si = seg('si', 'small', stack), sr = seg('sr', innerWidth < 700 ? 125 : 400, stack), hr = seg('hr', innerWidth < 700 ? 60 : 125, heat), lm = seg('lm', 'net', () => { off.clear(); lineChart(); }), cr = seg('cr', 250, capsChart), lr = seg('lr', 250, lineChart), gr = seg('gr', 10, log), pd = seg('pd', 1, () => sizer());
+const draw = () => { stack(); capsChart(); lineChart(); }, page = () => { top(); read(); heat(); log(); draw(); };
 const io = '<option value="">All liquid stocks</option>' + K.industries.filter(i => R.some(r => ind(r) === i)).map(i => `<option>${esc(i)}</option>`).join(''); ['mi', 'hi', 'ri'].forEach(i => $(i).innerHTML = io);
 $('mg').innerHTML = [10, 15, 20, 25, 30, 40, 50, 75, 100].map(x => `<option value="${x}">${x}%</option>`).join(''); $('mg').value = 30; $('mw').innerHTML = K.gains.slice(1).map(x => `<option value="${x}">${x} sessions</option>`).join(''); $('mw').value = 90;
 const F = store.get('filters', {}); for (const [ids, f] of [[['mi', 'mg', 'mw'], momentum], [['hs', 'hp', 'hi'], highs], [['rm', 'ri'], rs]]) ids.forEach(i => { if (F[i] != null) { const o = $(i).value; $(i).value = F[i]; if ($(i).value !== F[i]) $(i).value = o; } $(i).oninput = () => { F[i] = $(i).value; store.set('filters', F); f(); }; });
 Object.entries(store.get('size', {})).forEach(([i, v]) => PF.includes(i) && ($(i).value = v)); PF.forEach(i => $(i).oninput = () => sizer(i)); $('pq').onclick = e => { if (e.target.dataset.q) { $('ps').value = e.target.dataset.q; sizer(); } };
-redo(); page(); clusters(); momentum(); highs(); rs(); sizer(); track('sc', stack, v => hov = v); track('lc', lineChart, v => lh = v);
+redo(); page(); clusters(); momentum(); highs(); rs(); sizer(); capsTables(); track('sc', stack, v => hov = v); track('cc', capsChart, v => ch = v); track('lc', lineChart, v => lh = v);
 new ResizeObserver(draw).observe($('sc')); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); document.fonts?.ready.then(draw);
 })();

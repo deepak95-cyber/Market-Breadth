@@ -144,7 +144,7 @@ def results(nse, today):
     return out
 
 
-def build(eod, cls, stocks, last_day, bhavs=(), online=False, get=None, nse=None, now=None):
+def build(eod, cls, stocks, last_day, bhavs=(), online=False, get=None, nse=None, now=None, issues_out=None):
     now = now or dt.datetime.now(IST)
     today, note, feed = now.date(), None, None
     def attempt(what, fn, default):
@@ -158,6 +158,8 @@ def build(eod, cls, stocks, last_day, bhavs=(), online=False, get=None, nse=None
         issues = feed and attempt("issue calendar", lambda: live(feed), None)
     source = "live" if issues else "saved"
     issues = issues or saved()
+    if issues_out is not None:
+        issues_out.extend(issues)
     try:
         hol = {dt.datetime.strptime(k, "%d-%b-%Y").date().isoformat() for k in json.loads((Path(eod) / "meta.json").read_text())["holidays"]}
     except Exception:

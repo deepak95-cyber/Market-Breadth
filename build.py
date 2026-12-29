@@ -23,7 +23,11 @@ MIN_TURNOVER = 5e7         # "liquid": median daily traded value over 50 session
 HI_WINDOWS = {"1m": 21, "3m": 63, "6m": 126, "52w": 252}
 GAINS = [1, 5, 10, 20, 30, 60, 90, 125, 180, 250]
 INDICES = {"nifty": "nifty 50", "mid": "nifty midcap 100", "small": "nifty smallcap 100",
-           "n500": "nifty 500", "vix": "india vix"}
+           "n500": "nifty 500", "vix": "india vix",
+           "mid150": "nifty midcap 150", "small250": "nifty smallcap 250", "ipo": "nifty ipo"}
+SIZES = [("Large", "nifty", "Nifty 50", "ind_nifty50list"), ("Mid", "mid150", "Nifty Midcap 150", "ind_niftymidcap150list"),
+         ("Small", "small250", "Nifty Smallcap 250", "ind_niftysmallcap250list")]
+IPO_COUNT = 100            # Nifty IPO follows the last 100 main-board IPOs
 ALL = INDICES | sectors.INDEX_FILES
 UA = {"User-Agent": "Mozilla/5.0 (personal market breadth research)"}
 
@@ -213,6 +217,39 @@ def compute(px, idx, cls):
     return out, stocks, panel
 
 
+def caps(panel, first, get=None, issues=None):
+    """What is happening inside each size group on the last session."""
+    snap = sectors.snapshot({**panel, "liq": panel["C"].notna()}, len(panel["C"]) - 1)
+    liquid = sectors.snapshot(panel, len(panel["C"]) - 1).rs       # RS is ranked among liquid stocks, as elsewhere
+    c = panel["C"].iloc[-1]
+    m200 = panel["C"].rolling(200, min_periods=190).mean().iloc[-1]
+    ref = pd.read_csv(HERE / "ref/index_members.csv")
+    def group(key, label, index, syms):
+        d = snap.reindex([s for s in dict.fromkeys(syms) if s in snap.index])
+        rs, long = liquid.reindex(d.index).dropna(), m200.reindex(d.index).dropna()
+        pct = lambda x: round(100 * float(x.mean())) if len(x) else None
+        return {"key": key, "name": label, "index": index, "n": len(d), "rs": round(float(rs.median())) if len(rs) >= len(d) / 2 else None,
+                "a50": pct(d.a50.dropna()), "a200": pct(c.reindex(long.index) > long) if len(long) >= len(d) / 4 else None, "near": pct(d.below <= 10)}
+    out = []
+    for label, key, index, file in SIZES:
+        syms = ref[ref["index"] == index].symbol.tolist()
+        raw = get and get(f"https://nsearchives.nseindia.com/content/indices/{file}.csv")
+        if raw:
+            try:
+                live = pd.read_csv(io.BytesIO(raw)).Symbol.str.strip().tolist()
+                syms = live if len(live) >= .8 * len(syms) else syms
+            except Exception as e:
+                print("  member list for", index, "not read:", e)
+        out.append(group(key, label, index, syms))
+    day = panel["C"].index[-1]
+    listed = {x["symbol"]: x["listed"] for x in issues or [] if x["listed"] and not x["sme"] and x["listed"] <= day}
+    if len([s for s in listed if s in snap.index]) < IPO_COUNT:     # saved list is short: use first trading dates instead
+        listed = {**first, **listed}
+    recent = sorted((s for s in listed if s in snap.index), key=lambda s: listed[s], reverse=True)[:IPO_COUNT]
+    out.append(group("ipo", "IPO", "Nifty IPO", recent))
+    return out
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--eod", required=True)
@@ -226,8 +263,9 @@ def main():
         px, idx = topup(px, idx, bhavs=bhavs)
     series, stocks, panel = compute(px, idx, cls)
     series["built"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
+    issues = []
     try:                                     # the IPO page must never stop the breadth page
-        ipo = ipos.build(a.eod, cls, stocks, stocks["date"], bhavs, a.topup, fetch)
+        ipo = ipos.build(a.eod, cls, stocks, stocks["date"], bhavs, a.topup, fetch, issues_out=issues)
     except Exception as e:
         ipo = None
         print("IPO page not rebuilt:", repr(e))
@@ -236,6 +274,13 @@ def main():
     except Exception as e:
         sect = None
         print("Sector pages not rebuilt:", repr(e))
+    try:
+        first = px.groupby("s").Date.min()
+        edge = series["dates"][0]
+        series["caps"] = caps(panel, first[first > edge].to_dict(), fetch if a.topup else None, issues)
+        print("Size groups:", [(g["name"], g["n"], g["rs"], g["a50"], g["a200"], g["near"]) for g in series["caps"]])
+    except Exception as e:
+        print("Size groups not built:", repr(e))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     (out / "series.json").write_text(json.dumps(series, separators=(",", ":"), allow_nan=False))
     if sect:
