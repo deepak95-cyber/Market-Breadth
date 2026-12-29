@@ -13,6 +13,7 @@ import argparse, datetime as dt, io, json, time, zipfile
 from pathlib import Path
 import numpy as np
 import pandas as pd
+import ipos
 
 HERE = Path(__file__).parent
 SESSIONS = 1250            # history shown, about five years
@@ -58,6 +59,14 @@ def fetch(url):
             time.sleep(4 * (i + 1))
 
 
+def parse_all(raw):
+    """Every company bar in the bhavcopy, SME included, for the IPO page."""
+    z = zipfile.ZipFile(io.BytesIO(raw))
+    b = pd.read_csv(z.open(z.namelist()[0]))
+    b = b[b.SctySrs.isin(["EQ", "BE", "BZ", "SM", "ST", "SZ"])]
+    return pd.DataFrame({"s": b.TckrSymb, "Open": b.OpnPric, "High": b.HghPric, "Low": b.LwPric, "Close": b.ClsPric})
+
+
 def parse_bhav(raw, day):
     """NSE UDiFF bhavcopy (zip) -> rows like the history files."""
     z = zipfile.ZipFile(io.BytesIO(raw))
@@ -82,7 +91,7 @@ def parse_indices(raw, day):
     return out
 
 
-def topup(px, idx, today=None, get=fetch):
+def topup(px, idx, today=None, get=fetch, bhavs=None):
     base = "https://nsearchives.nseindia.com/content"
     day = dt.date.fromisoformat(idx["nifty"].index[-1])
     today = today or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date()
@@ -112,6 +121,8 @@ def topup(px, idx, today=None, get=fetch):
         px = pd.concat([px, new[~jump & new.s.isin(set(px.s))]], ignore_index=True)
         for k, v in inew.items():
             idx[k] = pd.concat([idx[k], v])
+        if bhavs is not None:
+            bhavs.append((iso, parse_all(raw)))
         print("  added", iso, len(new), "stocks")
     return px, idx
 
@@ -205,12 +216,20 @@ def main():
     a = a.parse_args()
     cls = pd.read_csv(HERE / "ref/classification.csv", keep_default_na=False).drop_duplicates("symbol")
     px, idx = load(a.eod, cls)
+    bhavs = []
     if a.topup:
-        px, idx = topup(px, idx)
+        px, idx = topup(px, idx, bhavs=bhavs)
     series, stocks = compute(px, idx, cls)
     series["built"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
+    try:                                     # the IPO page must never stop the breadth page
+        ipo = ipos.build(a.eod, cls, stocks, stocks["date"], bhavs, a.topup, fetch)
+    except Exception as e:
+        ipo = None
+        print("IPO page not rebuilt:", repr(e))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     (out / "series.json").write_text(json.dumps(series, separators=(",", ":"), allow_nan=False))
+    if ipo:
+        (out / "ipos.json").write_text(json.dumps(ipo, separators=(",", ":"), allow_nan=False))
     body = ",\n".join(json.dumps(r, separators=(",", ":"), allow_nan=False) for r in stocks.pop("rows"))
     (out / "stocks.json").write_text(json.dumps(stocks)[:-1] + ',"rows":[\n' + body + "\n]}")
     print("Built to", series["dates"][-1], "·", series["u"]["liquid"]["n"][-1], "liquid ·", series["u"]["all"]["n"][-1], "all stocks")
