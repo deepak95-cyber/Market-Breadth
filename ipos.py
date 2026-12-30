@@ -104,24 +104,15 @@ def add_days(iso, n, holidays):
     return d.isoformat()
 
 
-def load_prices(eod, issues, bhavs):
-    """Daily bars since listing for each issue, main board or SME."""
+def load_prices(px, issues):
+    """Daily bars since listing for each issue. SME symbols end in .SM in the price store."""
+    want = {x["symbol"] + tail: x for x in issues for tail in ("", ".SM")}
     out = {}
-    for x in issues:
-        s, frames = x["symbol"], []
-        for suffix in ("", "_sme"):
-            f = Path(eod) / "daily" / f"{s.lower()}{suffix}.csv"
-            if f.exists():
-                frames.append(pd.read_csv(f, usecols=["Date", "Open", "High", "Low", "Close"]))
-        for iso, b in bhavs:
-            r = b[b.s == s]
-            if len(r):
-                frames.append(r[["Open", "High", "Low", "Close"]].head(1).assign(Date=iso))
-        if frames:
-            d = pd.concat(frames).drop_duplicates("Date", keep="last").sort_values("Date")
-            d = d[d.Date >= x["listed"]] if x["listed"] else d
-            if len(d):
-                out[s] = d
+    for s, d in px[px.s.isin(want)].groupby("s"):
+        x = want[s]
+        d = d[d.Date >= x["listed"]].sort_values("Date")
+        if len(d) and (s.endswith(".SM") == x["sme"] or x["symbol"] not in out):
+            out[x["symbol"]] = d
     return out
 
 
@@ -144,7 +135,7 @@ def results(nse, today):
     return out
 
 
-def build(eod, cls, stocks, last_day, bhavs=(), online=False, get=None, nse=None, now=None, issues_out=None):
+def build(px, cls, stocks, last_day, online=False, get=None, nse=None, now=None, issues_out=None):
     now = now or dt.datetime.now(IST)
     today, note, feed = now.date(), None, None
     def attempt(what, fn, default):
@@ -160,10 +151,7 @@ def build(eod, cls, stocks, last_day, bhavs=(), online=False, get=None, nse=None
     issues = issues or saved()
     if issues_out is not None:
         issues_out.extend(issues)
-    try:
-        hol = {dt.datetime.strptime(k, "%d-%b-%Y").date().isoformat() for k in json.loads((Path(eod) / "meta.json").read_text())["holidays"]}
-    except Exception:
-        hol = set()
+    hol = set(pd.read_csv(HERE / "history/holidays.csv").date)
     t = today.isoformat()
     cal, pending = [], []
     for x in issues:
@@ -176,7 +164,7 @@ def build(eod, cls, stocks, last_day, bhavs=(), online=False, get=None, nse=None
             pending.append(x)
     floor = (dt.date.fromisoformat(last_day) - dt.timedelta(days=WINDOW)).isoformat()
     recent = [x for x in issues if x["listed"] and floor <= x["listed"] <= last_day]
-    px = load_prices(eod, recent, bhavs)
+    px = load_prices(px, recent)
     circuit = attempt("circuit limits", lambda: bands(get, today), {}) if online and get else {}
     due = attempt("results dates", lambda: results(feed, today), {}) if source == "live" else {}
     # Leading industries: median 60-session gain of liquid stocks, top ten
@@ -184,7 +172,7 @@ def build(eod, cls, stocks, last_day, bhavs=(), online=False, get=None, nse=None
     for r in stocks["rows"]:
         if r[9][k] is not None:
             g.setdefault(stocks["industries"][r[2]], []).append(r[9][k])
-    lead = sorted((i for i in g if len(g[i]) >= 5), key=lambda i: -pd.Series(g[i]).median())[:10]
+    lead = sorted((i for i in g if len(g[i]) >= 5 and i != "Not yet classified"), key=lambda i: -pd.Series(g[i]).median())[:10]
     info = cls.set_index("symbol").industry.to_dict()
     rows = []
     for x in recent:

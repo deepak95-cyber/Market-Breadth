@@ -101,7 +101,7 @@ def build(p, cls, idx):
     days = p["C"].index
     info = cls.set_index("symbol")
     N = len(days) - 1
-    snaps = {b: snapshot(p, N - b).join(info[["name", "sector", "industry", "basic"]]) for b in (0, 1, 5, 10, 15)}
+    snaps = {b: snapshot(p, N - b).join(info[["name", "sector", "industry", "basic"]], how="inner") for b in (0, 1, 5, 10, 15)}
     d = snaps[0]
     ranks = {b: list(rank(s, "sector").index) for b, s in snaps.items()}
     r = rank(d, "sector")

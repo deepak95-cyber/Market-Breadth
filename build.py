@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """Build the breadth board's data files from NSE end-of-day prices.
 
-  python build.py --eod PATH_TO/eod2_data [--topup] [--out site/data]
+  python build.py [--update] [--out site/data]
 
---eod    a clone of https://github.com/BennyThadikaran/eod2_data (split and
-         bonus adjusted NSE history, refreshed weekly)
---topup  also download the NSE daily files for the sessions after that clone,
-         so the board is current to the last close
+Reads the board's own price store in history/. --update first downloads any
+sessions missing from it, straight from NSE, along with splits and bonuses.
 Writes series.json (market-wide history) and stocks.json (latest snapshot).
 """
-import argparse, datetime as dt, io, json, time, zipfile
+import argparse, datetime as dt, io, json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+import history
 import ipos
 import sectors
 
@@ -29,110 +28,23 @@ SIZES = [("Large", "nifty", "Nifty 50", "ind_nifty50list"), ("Mid", "mid150", "N
          ("Small", "small250", "Nifty Smallcap 250", "ind_niftysmallcap250list")]
 IPO_COUNT = 100            # Nifty IPO follows the last 100 main-board IPOs
 ALL = INDICES | sectors.INDEX_FILES
-UA = {"User-Agent": "Mozilla/5.0 (personal market breadth research)"}
 
 
 # ---------- loading ----------
-def load(eod, cls):
-    daily = Path(eod) / "daily"
-    idx = {}
-    for k, name in ALL.items():
-        if not (daily / f"{name}.csv").exists():
-            continue
-        d = pd.read_csv(daily / f"{name}.csv", usecols=["Date", "Open", "High", "Low", "Close"])
-        idx[k] = d.drop_duplicates("Date", keep="last").set_index("Date").tail(BARS + 5)
-    frames = []
-    for sym in cls.symbol:
-        f = daily / f"{sym.lower()}.csv"
-        if f.exists():
-            d = pd.read_csv(f, usecols=["Date", "High", "Low", "Close", "Volume"]).tail(BARS + 5)
-            d["s"] = sym
-            frames.append(d)
-    return pd.concat(frames, ignore_index=True), idx
+UNSORTED = "Not yet classified"
 
 
-def fetch(url):
-    import requests
-    for i in range(3):
-        try:
-            r = requests.get(url, headers=UA, timeout=40)
-            if r.status_code == 404:
-                return None
-            r.raise_for_status()
-            return r.content
-        except requests.RequestException as e:
-            if i == 2:
-                print("  could not fetch", url, e)
-                return None
-            time.sleep(4 * (i + 1))
-
-
-def parse_all(raw):
-    """Every company bar in the bhavcopy, SME included, for the IPO page."""
-    z = zipfile.ZipFile(io.BytesIO(raw))
-    b = pd.read_csv(z.open(z.namelist()[0]))
-    b = b[b.SctySrs.isin(["EQ", "BE", "BZ", "SM", "ST", "SZ"])]
-    return pd.DataFrame({"s": b.TckrSymb, "Open": b.OpnPric, "High": b.HghPric, "Low": b.LwPric, "Close": b.ClsPric})
-
-
-def parse_bhav(raw, day):
-    """NSE UDiFF bhavcopy (zip) -> rows like the history files."""
-    z = zipfile.ZipFile(io.BytesIO(raw))
-    b = pd.read_csv(z.open(z.namelist()[0]))
-    b = b[b.SctySrs.isin(["EQ", "BE", "BZ"])].drop_duplicates("TckrSymb")
-    return pd.DataFrame({"Date": day, "High": b.HghPric, "Low": b.LwPric, "Close": b.ClsPric,
-                         "Volume": b.TtlTradgVol, "s": b.TckrSymb})
-
-
-def parse_indices(raw, day):
-    d = pd.read_csv(io.BytesIO(raw))
-    d.columns = d.columns.str.strip()
-    d["k"] = d["Index Name"].str.strip().str.lower()
-    d = d.set_index("k")
-    out = {}
-    for k, name in ALL.items():
-        if name in d.index:
-            r = d.loc[name]
-            v = pd.to_numeric(r[["Open Index Value", "High Index Value", "Low Index Value", "Closing Index Value"]], errors="coerce")
-            if pd.notna(v.iloc[3]):
-                out[k] = pd.DataFrame([v.fillna(v.iloc[3]).tolist()], columns=["Open", "High", "Low", "Close"], index=pd.Index([day], name="Date"))
-    return out
-
-
-def topup(px, idx, today=None, get=fetch, bhavs=None):
-    base = "https://nsearchives.nseindia.com/content"
-    day = dt.date.fromisoformat(idx["nifty"].index[-1])
-    today = today or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date()
-    while day < today:
-        day += dt.timedelta(days=1)          # weekends too: NSE runs a few special sessions
-        iso = day.isoformat()
-        ix = get(f"{base}/indices/ind_close_all_{day:%d%m%Y}.csv")
-        raw = ix and get(f"{base}/cm/BhavCopy_NSE_CM_0_0_0_{day:%Y%m%d}_F_0000.csv.zip")
-        if not ix or not raw:
-            continue
-        try:
-            new, inew = parse_bhav(raw, iso), parse_indices(ix, iso)
-        except Exception as e:
-            print("  skipped", iso, "unreadable file:", e)
-            continue
-        if "nifty" not in inew:
-            continue
-        # A split or bonus shows up as a jump against yesterday. History is
-        # re-adjusted in the next weekly refresh, so leave the stock out until then.
-        last = px.drop_duplicates("s", keep="last").set_index("s").Close
-        ratio = new.Close / new.s.map(last)
-        jump = (ratio < 0.7) | (ratio > 1.45)
-        dropped = set(new.s[jump])
-        if dropped:
-            print("  held out until re-adjusted:", ", ".join(sorted(dropped)))
-            px = px[~px.s.isin(dropped)]
-        px = pd.concat([px, new[~jump & new.s.isin(set(px.s))]], ignore_index=True)
-        for k, v in inew.items():
-            idx[k] = pd.concat([idx[k], v])
-        if bhavs is not None:
-            bhavs.append((iso, parse_all(raw)))
-        print("  added", iso, len(new), "stocks")
-    return px, idx
+def load(cls):
+    """Prices and indices from history/, and the stock list with new listings added."""
+    h = history.load(BARS + 5)
+    idx = {k: h["index"][n].tail(BARS + 5) for k, n in ALL.items() if n in h["index"]}
+    cls = cls.assign(symbol=cls.symbol.map(h["renamed"]).fillna(cls.symbol)).drop_duplicates("symbol")
+    px = h["px"][~h["px"].s.str.endswith(".SM")]
+    fresh = sorted(set(px.s) - set(cls.symbol) - h["known"] - set(h["renamed"].values()))
+    names = history.table("new_names.csv", ["symbol", "name"]).set_index("symbol").name.to_dict()
+    new = pd.DataFrame([{"symbol": s, "name": names.get(s, s), "sector": UNSORTED, "industry": UNSORTED, "basic": UNSORTED} for s in fresh], columns=cls.columns)
+    cls = pd.concat([cls, new], ignore_index=True)
+    return px[px.s.isin(set(cls.symbol))].reset_index(drop=True), idx, cls, h["px"]
 
 
 # ---------- calculation ----------
@@ -252,32 +164,30 @@ def caps(panel, first, get=None, issues=None):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--eod", required=True)
     a.add_argument("--out", default=str(HERE / "site/data"))
-    a.add_argument("--topup", action="store_true")
+    a.add_argument("--update", action="store_true")
     a = a.parse_args()
-    cls = pd.read_csv(HERE / "ref/classification.csv", keep_default_na=False).drop_duplicates("symbol")
-    px, idx = load(a.eod, cls)
-    bhavs = []
-    if a.topup:
-        px, idx = topup(px, idx, bhavs=bhavs)
+    if a.update:
+        history.update()
+    ref = pd.read_csv(HERE / "ref/classification.csv", keep_default_na=False).drop_duplicates("symbol")
+    px, idx, cls, everything = load(ref)
     series, stocks, panel = compute(px, idx, cls)
     series["built"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     issues = []
     try:                                     # the IPO page must never stop the breadth page
-        ipo = ipos.build(a.eod, cls, stocks, stocks["date"], bhavs, a.topup, fetch, issues_out=issues)
+        ipo = ipos.build(everything, cls, stocks, stocks["date"], a.update, history.fetch, issues_out=issues)
     except Exception as e:
         ipo = None
         print("IPO page not rebuilt:", repr(e))
     try:
-        sect = sectors.build(panel, cls, idx)
+        sect = sectors.build(panel, cls[cls.sector != UNSORTED], idx)
     except Exception as e:
         sect = None
         print("Sector pages not rebuilt:", repr(e))
     try:
         first = px.groupby("s").Date.min()
         edge = series["dates"][0]
-        series["caps"] = caps(panel, first[first > edge].to_dict(), fetch if a.topup else None, issues)
+        series["caps"] = caps(panel, first[first > edge].to_dict(), history.fetch if a.update else None, issues)
         print("Size groups:", [(g["name"], g["n"], g["rs"], g["a50"], g["a200"], g["near"]) for g in series["caps"]])
     except Exception as e:
         print("Size groups not built:", repr(e))

@@ -8,13 +8,14 @@ A market breadth dashboard for Indian stocks that updates itself after each clos
 2. In the repository, open Settings, then Pages, and set Source to **GitHub Actions**.
 3. Open the Actions tab, choose **Update breadth board** and press **Run workflow**.
 
-The address appears on the finished run. It then rebuilds at 20:15 and 23:00 IST on weekdays. GitHub pauses schedules on public repositories after 60 days without a commit; press Enable in the Actions tab to resume.
+The address appears on the finished run. It then rebuilds at 20:15 and 23:00 IST on weekdays.
+
+Each run saves the new session into `history/` as a commit, so run `git pull --rebase` before you push changes of your own.
 
 ## Run it on your own computer
 
     pip install pandas numpy requests
-    git clone --depth 1 https://github.com/BennyThadikaran/eod2_data
-    python build.py --eod eod2_data --topup
+    python build.py --update
     python -m http.server -d site
 
 Then open http://localhost:8000.
@@ -24,7 +25,9 @@ Then open http://localhost:8000.
 | File | What it does |
 |---|---|
 | `build.py` | Every calculation. The liquidity cut, windows and market read rule are near the top. |
-| `ref/classification.csv` | Stocks covered and their NSE industry. Add a line here for a new listing. |
+| `history.py` | The price store: downloads from NSE, splits and bonuses, renamed companies. |
+| `history/` | The prices themselves. Written by the daily run. |
+| `ref/classification.csv` | Stocks covered and their NSE industry. New listings count in breadth as "Not yet classified" until you add a line here. |
 | `ipos.py` | The IPO page: NSE's issue calendar and subscription, and the strong, watch and avoid rule. |
 | `ref/index_members.csv` | Nifty 50, Midcap 150 and Smallcap 250 members, used only when NSE's lists cannot be read. |
 | `ref/ipo_saved.csv` | Issue list used only when NSE's feed cannot be read. |
@@ -35,4 +38,11 @@ Then open http://localhost:8000.
 
 ## Data
 
-History comes from `eod2_data`, refreshed weekly and adjusted for splits and bonuses. `--topup` adds the sessions since then from NSE's daily bhavcopy and index files. A stock that jumps 45% up or 30% down in one of those sessions is held out until the weekly refresh, since it is usually a split. NSE data has its own terms of use, so check them before you publish it widely or charge for it.
+Nothing outside this repository is needed except NSE itself.
+
+- `history/base.xz` holds prices to 24 December 2026, already adjusted for splits and bonuses. It was seeded once from the open eod2_data archive and is never downloaded again.
+- `history/days/` holds one raw NSE file for each session since. About 60 KB a day, 15 MB a year.
+- `history/actions.csv` holds splits, bonuses and consolidations from NSE's corporate actions feed. They are applied when prices are read, so a wrong or missing one is fixed by editing one line. `factor` is what older prices are multiplied by: 0.5 for a 1:1 bonus, 0.2 for a split from Rs 10 to Rs 2.
+- `history/checked.csv` lists every move above 45% or below 30% in one session and what NSE says about it. If NSE cannot be asked, the stock is left out until it can. Demergers, rights and dividends are not adjusted.
+
+If NSE is down, the run stops at the last good session and the next run fetches what is missing. NSE data has its own terms of use, so check them before you publish it widely or charge for it.
