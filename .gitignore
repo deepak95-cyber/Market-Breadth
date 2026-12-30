@@ -1,1 +1,4 @@
 __pycache__/
+trading-journal*.json
+journal.json
+trades-*.csv
