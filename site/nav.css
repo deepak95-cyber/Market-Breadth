@@ -1,9 +1,10 @@
 /* Sidebar, shared by every page */
 .side{position:fixed;inset:0 auto 0 0;width:236px;z-index:20;background:var(--bg);border-right:1px solid var(--line);overflow-y:auto;padding:22px 12px 28px;font:15px/1.35 "Instrument Sans",Inter,system-ui,sans-serif;color:var(--ink)}
-body{padding-left:236px}.side a{color:inherit;text-decoration:none}.logo{display:block;font:800 27px/1 "Sofia Sans Condensed","Arial Narrow",Inter,sans-serif;padding:0 10px;margin-bottom:22px}.logo span{color:var(--up)}
+body{padding-left:236px}.side a{color:inherit;text-decoration:none}.logo{display:block;font:800 27px/1 "Sofia Sans Condensed","Arial Narrow",Inter,sans-serif;padding:0 10px;margin-bottom:14px}.logo span{color:var(--up)}
 .side h4{font-size:13px;font-weight:600;color:var(--mute);margin:20px 0 6px;padding:0 10px}.side .pg{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;border:1px solid transparent;font-weight:600;margin:1px 0}.side .pg:hover{background:var(--soft)}
 .side .pg[aria-current]{background:color-mix(in srgb,var(--up) 15%,var(--bg));border-color:var(--up)}.side svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.side small{margin-left:auto;font-size:13px;color:var(--mute);font-weight:500}
 .side .snl{display:block;padding:6px 12px;font-size:14px;color:var(--mute);border-radius:7px}.side .snl:hover,.side .snl.on{color:var(--ink);background:var(--soft)}.mbar,.shade{display:none}
+.thm{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:0 10px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}.side .thm button{min-height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--mute);font:600 13.5px/1 inherit;font-family:inherit}.side .thm button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.18)}
 .tabs,.jt{display:none!important}header.w{padding-top:26px!important}
 @media(min-width:901px){body>nav,.jump{display:none!important}html{scroll-padding-top:12px!important}}
 @media(max-width:900px){body{padding-left:0}.side{width:min(290px,84vw);transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}.nav-on .side{transform:none;visibility:visible}.nav-on .shade{display:block;position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:19}
