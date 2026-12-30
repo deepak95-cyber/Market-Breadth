@@ -6,19 +6,28 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: true }
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
 jobs:
   build:
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install pandas numpy requests
-      - run: git clone -q --depth 1 https://github.com/BennyThadikaran/eod2_data /tmp/eod2_data
-      - run: python build.py --eod /tmp/eod2_data --topup
+      - run: python build.py --update
+      - name: Save the new sessions in this repository
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history
+          git diff --cached --quiet && exit 0
+          git commit -qm "Prices to $(ls history/days | tail -1 | cut -c1-10)"
+          git pull -q --rebase --autostash && git push -q || echo "::warning::Not saved this time, the next run will fetch these sessions again"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

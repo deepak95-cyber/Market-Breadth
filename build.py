@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """Build the breadth board's data files from NSE end-of-day prices.
 
-  python build.py --eod PATH_TO/eod2_data [--topup] [--out site/data]
+  python build.py [--update] [--out site/data]
 
---eod    a clone of https://github.com/BennyThadikaran/eod2_data (split and
-         bonus adjusted NSE history, refreshed weekly)
---topup  also download the NSE daily files for the sessions after that clone,
-         so the board is current to the last close
+Reads the board's own price store in history/. --update first downloads any
+sessions missing from it, straight from NSE, along with splits and bonuses.
 Writes series.json (market-wide history) and stocks.json (latest snapshot).
 """
-import argparse, datetime as dt, io, json, time, zipfile
+import argparse, datetime as dt, io, json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+import history
+import ipo_base
+import ipos
+import leaders
+import sectors
 
 HERE = Path(__file__).parent
 SESSIONS = 1250            # history shown, about five years
@@ -21,99 +24,29 @@ MIN_TURNOVER = 5e7         # "liquid": median daily traded value over 50 session
 HI_WINDOWS = {"1m": 21, "3m": 63, "6m": 126, "52w": 252}
 GAINS = [1, 5, 10, 20, 30, 60, 90, 125, 180, 250]
 INDICES = {"nifty": "nifty 50", "mid": "nifty midcap 100", "small": "nifty smallcap 100",
-           "n500": "nifty 500", "vix": "india vix"}
-UA = {"User-Agent": "Mozilla/5.0 (personal market breadth research)"}
+           "n500": "nifty 500", "vix": "india vix",
+           "mid150": "nifty midcap 150", "small250": "nifty smallcap 250", "ipo": "nifty ipo"}
+SIZES = [("Large", "nifty", "Nifty 50", "ind_nifty50list"), ("Mid", "mid150", "Nifty Midcap 150", "ind_niftymidcap150list"),
+         ("Small", "small250", "Nifty Smallcap 250", "ind_niftysmallcap250list")]
+IPO_COUNT = 100            # Nifty IPO follows the last 100 main-board IPOs
+ALL = INDICES | sectors.INDEX_FILES
 
 
 # ---------- loading ----------
-def load(eod, cls):
-    daily = Path(eod) / "daily"
-    idx = {}
-    for k, name in INDICES.items():
-        d = pd.read_csv(daily / f"{name}.csv", usecols=["Date", "Open", "High", "Low", "Close"])
-        idx[k] = d.drop_duplicates("Date", keep="last").set_index("Date").tail(BARS + 5)
-    frames = []
-    for sym in cls.symbol:
-        f = daily / f"{sym.lower()}.csv"
-        if f.exists():
-            d = pd.read_csv(f, usecols=["Date", "High", "Low", "Close", "Volume"]).tail(BARS + 5)
-            d["s"] = sym
-            frames.append(d)
-    return pd.concat(frames, ignore_index=True), idx
+UNSORTED = "Not yet classified"
 
 
-def fetch(url):
-    import requests
-    for i in range(3):
-        try:
-            r = requests.get(url, headers=UA, timeout=40)
-            if r.status_code == 404:
-                return None
-            r.raise_for_status()
-            return r.content
-        except requests.RequestException as e:
-            if i == 2:
-                print("  could not fetch", url, e)
-                return None
-            time.sleep(4 * (i + 1))
-
-
-def parse_bhav(raw, day):
-    """NSE UDiFF bhavcopy (zip) -> rows like the history files."""
-    z = zipfile.ZipFile(io.BytesIO(raw))
-    b = pd.read_csv(z.open(z.namelist()[0]))
-    b = b[b.SctySrs.isin(["EQ", "BE", "BZ"])].drop_duplicates("TckrSymb")
-    return pd.DataFrame({"Date": day, "High": b.HghPric, "Low": b.LwPric, "Close": b.ClsPric,
-                         "Volume": b.TtlTradgVol, "s": b.TckrSymb})
-
-
-def parse_indices(raw, day):
-    d = pd.read_csv(io.BytesIO(raw))
-    d.columns = d.columns.str.strip()
-    d["k"] = d["Index Name"].str.strip().str.lower()
-    d = d.set_index("k")
-    out = {}
-    for k, name in INDICES.items():
-        if name in d.index:
-            r = d.loc[name]
-            v = pd.to_numeric(r[["Open Index Value", "High Index Value", "Low Index Value", "Closing Index Value"]], errors="coerce")
-            if pd.notna(v.iloc[3]):
-                out[k] = pd.DataFrame([v.fillna(v.iloc[3]).tolist()], columns=["Open", "High", "Low", "Close"], index=pd.Index([day], name="Date"))
-    return out
-
-
-def topup(px, idx, today=None, get=fetch):
-    base = "https://nsearchives.nseindia.com/content"
-    day = dt.date.fromisoformat(idx["nifty"].index[-1])
-    today = today or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date()
-    while day < today:
-        day += dt.timedelta(days=1)          # weekends too: NSE runs a few special sessions
-        iso = day.isoformat()
-        ix = get(f"{base}/indices/ind_close_all_{day:%d%m%Y}.csv")
-        raw = ix and get(f"{base}/cm/BhavCopy_NSE_CM_0_0_0_{day:%Y%m%d}_F_0000.csv.zip")
-        if not ix or not raw:
-            continue
-        try:
-            new, inew = parse_bhav(raw, iso), parse_indices(ix, iso)
-        except Exception as e:
-            print("  skipped", iso, "unreadable file:", e)
-            continue
-        if "nifty" not in inew:
-            continue
-        # A split or bonus shows up as a jump against yesterday. History is
-        # re-adjusted in the next weekly refresh, so leave the stock out until then.
-        last = px.drop_duplicates("s", keep="last").set_index("s").Close
-        ratio = new.Close / new.s.map(last)
-        jump = (ratio < 0.7) | (ratio > 1.45)
-        dropped = set(new.s[jump])
-        if dropped:
-            print("  held out until re-adjusted:", ", ".join(sorted(dropped)))
-            px = px[~px.s.isin(dropped)]
-        px = pd.concat([px, new[~jump & new.s.isin(set(px.s))]], ignore_index=True)
-        for k, v in inew.items():
-            idx[k] = pd.concat([idx[k], v])
-        print("  added", iso, len(new), "stocks")
-    return px, idx
+def load(cls):
+    """Prices and indices from history/, and the stock list with new listings added."""
+    h = history.load(BARS + 5)
+    idx = {k: h["index"][n].tail(BARS + 5) for k, n in ALL.items() if n in h["index"]}
+    cls = cls.assign(symbol=cls.symbol.map(h["renamed"]).fillna(cls.symbol)).drop_duplicates("symbol")
+    px = h["px"][~h["px"].s.str.endswith(".SM")]
+    fresh = sorted(set(px.s) - set(cls.symbol) - h["known"] - set(h["renamed"].values()))
+    names = history.table("new_names.csv", ["symbol", "name"]).set_index("symbol").name.to_dict()
+    new = pd.DataFrame([{"symbol": s, "name": names.get(s, s), "sector": UNSORTED, "industry": UNSORTED, "basic": UNSORTED} for s in fresh], columns=cls.columns)
+    cls = pd.concat([cls, new], ignore_index=True)
+    return px[px.s.isin(set(cls.symbol))].reset_index(drop=True), idx, cls, h
 
 
 # ---------- calculation ----------
@@ -146,8 +79,8 @@ def compute(px, idx, cls):
     universes = {"liquid": traded & (turn >= MIN_TURNOVER), "all": traded}
     keep = days[-SESSIONS:]
     out = {"dates": list(keep), "index": {}, "u": {}}
-    for k, d in idx.items():
-        d = d.reindex(days)
+    for k in INDICES:
+        d = idx[k].reindex(days)
         out["index"][k] = {c[0].lower(): [None if pd.isna(x) else round(float(x), 2) for x in d[c].loc[keep]]
                            for c in (["Open", "High", "Low", "Close"] if k in ("small", "nifty", "n500") else ["Close"])}
         if k in ("small", "nifty", "n500"):
@@ -194,23 +127,103 @@ def compute(px, idx, cls):
                      round(float(turn.at[t, s]) / 1e7, 1), g])
     stocks = {"date": t, "industries": inds, "gains": GAINS,
               "cols": ["symbol", "name", "industry", "close", "highs", "lows", "belowHigh", "rs", "turnoverCr", "gain"], "rows": rows}
-    return out, stocks
+    panel = {"C": Cf, "H": H, "L": L, "V": V, "liq": universes["liquid"]}
+    return out, stocks, panel
+
+
+def caps(panel, first, get=None, issues=None):
+    """What is happening inside each size group on the last session."""
+    snap = sectors.snapshot({**panel, "liq": panel["C"].notna()}, len(panel["C"]) - 1)
+    liquid = sectors.snapshot(panel, len(panel["C"]) - 1).rs       # RS is ranked among liquid stocks, as elsewhere
+    c = panel["C"].iloc[-1]
+    m200 = panel["C"].rolling(200, min_periods=190).mean().iloc[-1]
+    ref = pd.read_csv(HERE / "ref/index_members.csv")
+    def group(key, label, index, syms):
+        d = snap.reindex([s for s in dict.fromkeys(syms) if s in snap.index])
+        rs, long = liquid.reindex(d.index).dropna(), m200.reindex(d.index).dropna()
+        pct = lambda x: round(100 * float(x.mean())) if len(x) else None
+        return {"key": key, "name": label, "index": index, "n": len(d), "rs": round(float(rs.median())) if len(rs) >= len(d) / 2 else None,
+                "a50": pct(d.a50.dropna()), "a200": pct(c.reindex(long.index) > long) if len(long) >= len(d) / 4 else None, "near": pct(d.below <= 10)}
+    out = []
+    for label, key, index, file in SIZES:
+        syms = ref[ref["index"] == index].symbol.tolist()
+        raw = get and get(f"https://nsearchives.nseindia.com/content/indices/{file}.csv")
+        if raw:
+            try:
+                live = pd.read_csv(io.BytesIO(raw)).Symbol.str.strip().tolist()
+                syms = live if len(live) >= .8 * len(syms) else syms
+            except Exception as e:
+                print("  member list for", index, "not read:", e)
+        out.append(group(key, label, index, syms))
+    day = panel["C"].index[-1]
+    listed = {x["symbol"]: x["listed"] for x in issues or [] if x["listed"] and not x["sme"] and x["listed"] <= day}
+    if len([s for s in listed if s in snap.index]) < IPO_COUNT:     # saved list is short: use first trading dates instead
+        listed = {**first, **listed}
+    recent = sorted((s for s in listed if s in snap.index), key=lambda s: listed[s], reverse=True)[:IPO_COUNT]
+    out.append(group("ipo", "IPO", "Nifty IPO", recent))
+    return out
+
+
+def quotes(h, limits, day):
+    """Last close, day change and circuit limit for every stock, for the Journal page."""
+    px = h["px"].sort_values("Date").drop_duplicates(["s", "Date"], keep="last")
+    px = px[px.Date >= (dt.date.fromisoformat(day) - dt.timedelta(days=30)).isoformat()]
+    rows = {}
+    for s, c in px.groupby("s").Close:
+        s = s.removesuffix(".SM")
+        rows[s] = [round(float(c.iloc[-1]), 2), round(float(100 * (c.iloc[-1] / c.iloc[-2] - 1)), 2) if len(c) > 1 else None, limits.get(s)]
+    return {"date": day, "bands": bool(limits), "renamed": {k: v for k, v in h["renamed"].items() if v in rows}, "q": rows}
 
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--eod", required=True)
     a.add_argument("--out", default=str(HERE / "site/data"))
-    a.add_argument("--topup", action="store_true")
+    a.add_argument("--update", action="store_true")
     a = a.parse_args()
-    cls = pd.read_csv(HERE / "ref/classification.csv", keep_default_na=False).drop_duplicates("symbol")
-    px, idx = load(a.eod, cls)
-    if a.topup:
-        px, idx = topup(px, idx)
-    series, stocks = compute(px, idx, cls)
+    if a.update:
+        history.update()
+    ref = pd.read_csv(HERE / "ref/classification.csv", keep_default_na=False).drop_duplicates("symbol")
+    px, idx, cls, everything = load(ref)
+    series, stocks, panel = compute(px, idx, cls)
     series["built"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
+    issues = []
+    try:                                     # the IPO page must never stop the breadth page
+        ipo = ipos.build(everything["px"], cls, stocks, stocks["date"], a.update, history.fetch, issues_out=issues)
+    except Exception as e:
+        ipo = None
+        print("IPO page not rebuilt:", repr(e))
+    try:
+        limits = ipos.bands(history.fetch, dt.date.fromisoformat(stocks["date"])) if a.update else {}
+    except Exception as e:
+        limits = {}
+        print("Circuit limits not read:", repr(e))
+    if ipo:
+        try:
+            names = {**cls.set_index("symbol")["name"].to_dict(), **{q["symbol"]: q["name"] for q in issues if q["name"]}}
+            ipo["base"] = ipo_base.build(everything, idx["nifty"].Close, names, limits)
+        except Exception as e:
+            print("IPO base section not built:", repr(e))
+    try:
+        known = cls[cls.sector != UNSORTED]
+        sect = sectors.build(panel, known, idx)
+        sect["industries"] = leaders.build(panel, known, limits)
+    except Exception as e:
+        sect = None
+        print("Sector pages not rebuilt:", repr(e))
+    try:
+        first = px.groupby("s").Date.min()
+        edge = series["dates"][0]
+        series["caps"] = caps(panel, first[first > edge].to_dict(), history.fetch if a.update else None, issues)
+        print("Size groups:", [(g["name"], g["n"], g["rs"], g["a50"], g["a200"], g["near"]) for g in series["caps"]])
+    except Exception as e:
+        print("Size groups not built:", repr(e))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    (out / "quotes.json").write_text(json.dumps(quotes(everything, limits, stocks["date"]), separators=(",", ":"), allow_nan=False))
     (out / "series.json").write_text(json.dumps(series, separators=(",", ":"), allow_nan=False))
+    if sect:
+        (out / "sectors.json").write_text(json.dumps(sect, separators=(",", ":"), allow_nan=False))
+    if ipo:
+        (out / "ipos.json").write_text(json.dumps(ipo, separators=(",", ":"), allow_nan=False))
     body = ",\n".join(json.dumps(r, separators=(",", ":"), allow_nan=False) for r in stocks.pop("rows"))
     (out / "stocks.json").write_text(json.dumps(stocks)[:-1] + ',"rows":[\n' + body + "\n]}")
     print("Built to", series["dates"][-1], "·", series["u"]["liquid"]["n"][-1], "liquid ·", series["u"]["all"]["n"][-1], "all stocks")
