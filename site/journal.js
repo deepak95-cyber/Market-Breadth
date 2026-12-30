@@ -252,11 +252,11 @@ function header() {
   $("#who").textContent = (Store.data?.name ? Store.data.name + " • " : "") + "Performance Hub"; if (Store.error && header.last !== Store.error) toast(Store.error); header.last = Store.error;
 }
 function render(what) {
-  const D = Store.data; $("#jt").hidden = !D; if (!D) { V = null; header(); $("#main").innerHTML = welcome(); return; }
+  const D = Store.data; $("#jt").hidden = !D; if (!D) { V = null; header(); $('.side a[href$="#log"] small')?.remove(); $("#main").innerHTML = welcome(); return; }
   if (what === "status") return header();
   D.capital = { start: 0, flows: {}, charges: {}, ...D.capital }; D.limits = { ...EMPTY().limits, ...D.limits }; D.rules ||= []; D.trades ||= []; D.lists ||= {};
   work(); header(); const tab = TABS.some(t => "#" + t[0] === location.hash) ? location.hash.slice(1) : "dash", jt = $("#jt");
-  jt.innerHTML = TABS.map(([k, n]) => `<a href="#${k}"${k === tab ? ' aria-current="page"' : ""}>${n}${k === "log" ? ` (${V.T.length})` : ""}</a>`).join(""); const on = $("[aria-current]", jt); jt.scrollLeft = on.offsetLeft - jt.offsetLeft - 40;
+  jt.innerHTML = TABS.map(([k, n]) => `<a href="#${k}"${k === tab ? ' aria-current="page"' : ""}>${n}${k === "log" ? ` (${V.T.length})` : ""}</a>`).join(""); const lk = $('.side a[href$="#log"]'); if (lk) { $("small", lk)?.remove(); lk.insertAdjacentHTML("beforeend", `<small>${V.T.length}</small>`); }
   if (tab === "log" && what !== "tab" && $("#newform form")) return logOut();       // never wipe a trade that is being typed
   const y = scrollY; $("#main").innerHTML = { dash, open: openTab, plan: planTab, log: logTab, size: sizeTab, rules: rulesTab, data: dataTab }[tab](); if (what !== "tab") scrollTo(0, y);
   if (tab === "log") mount($("#newform"), N ||= blank(), true); ({ dash: curve, plan: planOut, log: logOut, size: sizeOut }[tab] || (() => {}))();

@@ -19,7 +19,9 @@ button:hover{background:var(--soft)}button[aria-pressed=true]{background:var(--i
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--ink)}.hd{display:flex;justify-content:space-between;align-items:start;gap:12px}.hide{border:0;color:var(--mute);font-weight:500}
 section.off>:not(.hd){display:none}canvas{display:block;width:100%;touch-action:pan-y}.up{color:var(--up)}.dn{color:var(--dn)}.scroll{overflow-x:auto}a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><link rel="stylesheet" href="nav.css">
+</head><body>
+<script src="nav.js"></script>
 
 <style>
 header.w{padding-block:0}.tabs{display:flex;overflow-x:auto;overflow-y:hidden;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line)}.tabs a{flex:none;padding:12px 16px;font-weight:600;font-size:15px;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}.tabs a[aria-current]{color:var(--ink);border-color:var(--ink)}@media(max-width:600px){.tabs{gap:0;justify-content:space-between}.tabs a{padding:12px 3px;font-size:12.5px}}header h1{font-size:26px}.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}

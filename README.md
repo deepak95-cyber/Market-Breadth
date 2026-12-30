@@ -58,3 +58,7 @@ page reads and writes `journal.json` in a separate **private** repository, using
 paste once per device and that stays in that browser. It refuses to save to a public repository.
 `site/data/quotes.json` holds the last close of every NSE stock, which the journal uses to value open trades.
 Never commit a journal file or an access key here.
+
+## Menu
+
+`site/nav.js` and `site/nav.css` draw the sidebar on every page. To add a page, add it to the list at the top of `nav.js` and load both files in the new page as the others do.

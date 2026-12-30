@@ -1,0 +1,25 @@
+// Sidebar for every page: board pages, journal pages, and the sections of the page you are on.
+(() => {
+  const I = { bars: "M4 20V10M10 20V4M16 20v-7M22 20H2", grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", tree: "M4 4h8v5H4zM12 15h8v5h-8zM7 9v8.5h5", up: "M12 20V5M6 11l6-6 6 6", find: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5", dash: "M4 4h7v9H4zM15 4h5v5h-5zM15 13h5v7h-5zM4 17h7v3H4z", open: "M4 8h16v12H4zM9 8V4h6v4M4 13h16", aim: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", log: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h4", calc: "M5 3h14v18H5zM8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01", book: "M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14", save: "M4 7c0-4 16-4 16 0v10c0 4-16 4-16 0zM4 7c0 4 16 4 16 0M4 12c0 4 16 4 16 0" };
+  const BOARD = [["index.html", "Breadth", "bars"], ["sectors.html", "Sectors", "grid"], ["subsectors.html", "Sub-sectors", "tree"], ["ipos.html", "IPOs", "up"], ["screener.html", "Screener", "find"]];
+  const JOURNAL = [["dash", "Dashboard", "dash"], ["open", "Open positions", "open"], ["plan", "Trade planner", "aim"], ["log", "Trade log", "log"], ["size", "Position sizer", "calc"], ["rules", "Rules & playbook", "book"], ["data", "Data & backup", "save"]];
+  const SHORT = { "Large, mid, small caps and IPOs": "Large, mid, small, IPO", "Fresh highs against fresh lows": "Highs and lows", "Industries, ranked by sector score": "Top 7 industries", "NSE sector ranking": "Sector ranking", "Strongest stocks in the top 7": "Strongest stocks", "NSE sector indices": "Sector indices", "Strongest sub-sectors inside the Top 7": "Strongest sub-sectors", "All sub-sectors by NSE sector": "All sub-sectors", "Listings: today and next": "Upcoming listings", "Where fresh highs cluster": "Industry clusters" };
+  const page = location.pathname.split("/").pop() || "index.html", isJ = page.startsWith("journal"), svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, link = (u, n, i) => `<a class="pg" href="${u}">${svg(I[i])}<span>${n}</span></a>`;
+  const side = document.createElement("div"), bar = document.createElement("div"), shade = document.createElement("div");
+  side.className = "side"; side.id = "side"; side.setAttribute("role", "navigation"); side.setAttribute("aria-label", "Pages");
+  side.innerHTML = `<a class="logo" href="index.html">NSE <span>Breadth</span> Board</a><h4>Market</h4>${BOARD.map(([u, n, i]) => link(u, n, i)).join("")}<h4>Trading journal</h4>${JOURNAL.map(([k, n, i]) => link("journal.html#" + k, n, i)).join("")}<div id="secs"></div>`;
+  bar.className = "mbar"; bar.innerHTML = `<button aria-label="Menu" aria-controls="side" aria-expanded="false">${svg("M4 7h16M4 12h16M4 17h16")}</button><span></span>`; shade.className = "shade";
+  document.body.prepend(side, bar, shade);
+  const btn = bar.querySelector("button"), show = on => { document.body.classList.toggle("nav-on", on); btn.setAttribute("aria-expanded", on); if (on) side.querySelector("[aria-current]")?.focus(); };
+  btn.onclick = () => show(true); shade.onclick = () => show(false); side.addEventListener("click", e => { if (e.target.closest("a")) show(false); }); addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("nav-on")) { show(false); btn.focus(); } });
+  const mark = () => { const h = JOURNAL.some(j => "#" + j[0] === location.hash) ? location.hash : "#dash", now = isJ ? "journal.html" + h : page; side.querySelectorAll(".pg").forEach(a => { if (a.getAttribute("href") === now) { a.setAttribute("aria-current", "page"); bar.querySelector("span").textContent = a.querySelector("span").textContent; if (isJ) document.title = a.querySelector("span").textContent + " · Trading journal"; } else a.removeAttribute("aria-current"); }); };
+  mark(); addEventListener("hashchange", () => { mark(); if (isJ) scrollTo(0, 0); });
+  if (isJ) return;
+  document.addEventListener("DOMContentLoaded", () => {
+    const box = side.querySelector("#secs"), all = [...document.querySelectorAll("main section")].filter(s => s.querySelector("h2")); all.forEach((s, i) => s.id ||= "part" + (i + 1));
+    const names = new Map(all.map(s => { const t = s.querySelector("h2").textContent.trim(); return [s, s.id === "read" ? "Market read" : SHORT[t] || t]; }));
+    const spy = new IntersectionObserver(() => { const y = innerHeight * .3; let cur = null; for (const s of all) if (!s.hidden && s.getBoundingClientRect().top <= y) cur = s; box.querySelectorAll("a").forEach(a => a.classList.toggle("on", !!cur && a.hash === "#" + cur.id)); }, { rootMargin: "0px 0px -70% 0px", threshold: [0, .02] });
+    const draw = () => { const l = all.filter(s => !s.hidden); box.innerHTML = l.length > 1 ? "<h4>On this page</h4>" + l.map(s => `<a class="snl" href="#${s.id}"></a>`).join("") : ""; box.querySelectorAll("a").forEach((a, i) => a.textContent = names.get(l[i])); };
+    draw(); all.forEach(s => { spy.observe(s); new MutationObserver(draw).observe(s, { attributes: true, attributeFilter: ["hidden"] }); });
+  });
+})();

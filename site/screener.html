@@ -8,7 +8,9 @@
 <style>.lst{display:grid;gap:2px}.lst button{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 120px;gap:12px;align-items:center;border:0;border-radius:0;border-bottom:1px solid var(--line);text-align:left;font-weight:500;padding:6px 4px}.lst .b{position:relative;height:14px;background:var(--soft)}.lst .b i{position:absolute;inset:0 auto 0 0}.lst small{color:var(--mute);font-size:13px}.lst .v{text-align:right;font-size:14px}
 @media(max-width:600px){.lst button{grid-template-columns:minmax(0,1fr) 96px}.lst .b{grid-column:1/-1;grid-row:2;height:8px}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;max-height:420px;overflow:auto}.chips a{background:var(--soft);border-radius:4px;padding:6px 9px;font-size:14px;font-weight:600;text-decoration:none}.chips a:hover{text-decoration:underline}.chips small{color:var(--mute);font-weight:500;margin-left:6px;font-size:13px}.fig{font-size:18px;font-weight:600;margin:4px 0 12px}.more{margin-top:10px}.jump{display:flex;gap:20px;overflow-x:auto;white-space:nowrap;margin-top:14px}.jump a{font-size:14px;font-weight:600;padding:8px 0;flex:none}label input[type=number]{width:110px}</style>
+<link rel="stylesheet" href="nav.css">
 </head><body>
+<script src="nav.js"></script>
 <header class="w"><div class="tabs" role="navigation" aria-label="Pages"><a href="index.html">Breadth</a><a href="sectors.html">Sectors</a><a href="subsectors.html">Sub-sectors</a><a href="ipos.html">IPOs</a><a href="screener.html" aria-current="page">Screener</a><a href="journal.html">Journal</a></div>
 <h1>Screener</h1><p id="when">Loading stock data…</p><div class="jump" role="navigation" aria-label="Sections"><a href="#clus">Industry clusters</a><a href="#mom">Momentum</a><a href="#high">52-week highs</a><a href="#rsr">RS rating</a></div></header>
 <main class="w">
