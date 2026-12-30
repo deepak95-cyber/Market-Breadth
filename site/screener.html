@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Screener · NSE Breadth Board</title>
+<meta name="claude:search" content="NSE stock screener. Industries with the most fresh highs, stocks by gain over a chosen period, 52-week highs and RS rating, with CSV download and TradingView copy.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>.lst{display:grid;gap:2px}.lst button{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 120px;gap:12px;align-items:center;border:0;border-radius:0;border-bottom:1px solid var(--line);text-align:left;font-weight:500;padding:6px 4px}.lst .b{position:relative;height:14px;background:var(--soft)}.lst .b i{position:absolute;inset:0 auto 0 0}.lst small{color:var(--mute);font-size:13px}.lst .v{text-align:right;font-size:14px}
+@media(max-width:600px){.lst button{grid-template-columns:minmax(0,1fr) 96px}.lst .b{grid-column:1/-1;grid-row:2;height:8px}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;max-height:420px;overflow:auto}.chips a{background:var(--soft);border-radius:4px;padding:6px 9px;font-size:14px;font-weight:600;text-decoration:none}.chips a:hover{text-decoration:underline}.chips small{color:var(--mute);font-weight:500;margin-left:6px;font-size:13px}.fig{font-size:18px;font-weight:600;margin:4px 0 12px}.more{margin-top:10px}.jump{display:flex;gap:20px;overflow-x:auto;white-space:nowrap;margin-top:14px}.jump a{font-size:14px;font-weight:600;padding:8px 0;flex:none}label input[type=number]{width:110px}</style>
+</head><body>
+<header class="w"><div class="tabs" role="navigation" aria-label="Pages"><a href="index.html">Breadth</a><a href="sectors.html">Sectors</a><a href="subsectors.html">Sub-sectors</a><a href="ipos.html">IPOs</a><a href="screener.html" aria-current="page">Screener</a></div>
+<h1>Screener</h1><p id="when">Loading stock data…</p><div class="jump" role="navigation" aria-label="Sections"><a href="#clus">Industry clusters</a><a href="#mom">Momentum</a><a href="#high">52-week highs</a><a href="#rsr">RS rating</a></div></header>
+<main class="w">
+<section id="clus"><div class="hd"><h2>Where fresh highs cluster</h2></div><p>Industries ranked by the share of their liquid stocks at a 3-month high (dark bar); the pale bar is the 1-month share. Three or more stocks needed. Click one to list its stocks.</p><div class="row" data-x="clus"></div><div class="lst" id="cl"></div></section>
+<section id="mom"><div class="hd"><h2>Broad momentum</h2></div><p>Count how many stocks gained at least a set amount over a set number of sessions, to tell a broad advance from a few stocks doing the work.</p>
+<div class="row"><label>Industry<select id="mi"></select></label><label>Gain of at least<select id="mg"></select></label><label>Over the last<select id="mw"></select></label></div><div class="row" data-x="mom"></div><div class="fig" id="mf"></div><div class="chips" id="mc"></div><div class="lst" id="ml"></div></section>
+<section id="high"><div class="hd"><h2>52-week highs</h2></div><p>Stocks at a fresh high on the last session, or sitting close to their 52-week high.</p>
+<div class="row"><label>Show<select id="hs"><option value="8">New 52-week highs</option><option value="4">New 6-month highs</option><option value="2">New 3-month highs</option><option value="1">New 1-month highs</option><option value="w">Within a % of the 52-week high</option></select></label><label>Within (%)<input id="hp" type="number" min="0.5" max="30" step="0.5" value="5" style="width:110px"></label><label>Industry<select id="hi"></select></label></div><div class="row" data-x="high"></div><div class="fig" id="hf"></div><div class="chips" id="hc"></div></section>
+<section id="rsr"><div class="hd"><h2>RS rating</h2></div><p>One-year relative strength ranked 1 to 99 among liquid stocks, with the latest three months counting double. 99 has beaten almost everything else.</p>
+<div class="row"><label>Rating at least<input id="rm" type="number" min="1" max="99" value="80" style="width:110px"></label><label>Industry<select id="ri"></select></label></div><div class="row" data-x="rsr"></div><div class="fig" id="rf"></div><div class="chips" id="rc"></div><div class="lst" id="rl"></div></section>
+<section><h2>Method</h2><p>Liquid mainboard stocks only: a median daily traded value of at least ₹5 crore over 50 sessions. Highs use intraday prices. Industries follow the NSE classification. Your filters are remembered in this browser. Market information, not investment advice.</p></section>
+</main><div id="toast" role="status"></div>
+<script src="screener.js"></script></body></html>

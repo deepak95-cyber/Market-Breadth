@@ -1,4 +1,4 @@
-// NSE Breadth Board. Plain script: loads data/series.json and data/stocks.json and draws every section.
+// NSE Breadth Board. Plain script: loads data/series.json and draws every section.
 (async () => {
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const css = v => { const p = document.createElement('i'); p.style.color = `var(--${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
@@ -7,9 +7,9 @@ const inr = x => x.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const fd = d => new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nbb-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nbb-' + k, JSON.stringify(v)); } catch {} } };
 const LAB = ['Broad weakness', 'Soft', 'Mixed', 'Healthy, improving', 'Broad strength'], LC = ['dn', 'dn2', 'mid', 'up2', 'up'];
-let S, K;
+let S;
 try {
-  [S, K] = await Promise.all(['series', 'stocks'].map(f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); })));
+  const r = await fetch('data/series.json'); if (!r.ok) throw Error(r.status); S = await r.json();
 } catch (e) { $('strip').textContent = 'The market data could not be loaded. Reload the page to try again.'; return; }
 const N = S.dates.length, L = N - 1;
 const st = store.get('state', {}); let U;
@@ -20,13 +20,11 @@ const seg = (id, def, fn) => { const el = $(id), bs = [...el.querySelectorAll('[
   const set = x => { v = x; bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
   set(v); bs.forEach(b => b.onclick = () => { set(b.dataset.v); st[id] = v; store.set('state', st); fn(v); }); return () => v; };
 const say = t => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(() => e.style.display = 'none', 2600); };
-const copy = async t => { try { await navigator.clipboard.writeText(t); say('Copied. Paste it into a TradingView watchlist.'); } catch { say('Your browser blocked the copy.'); } };
 const dl = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 const save = async (filename, data) => {
   if (dl) { const d = await dl; if (!d) return say('Downloads are not available in this view.'); try { await d.save({ filename, data }); } catch { say('Nothing was saved.'); } return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const csv = r => r.map(x => x.map(c => /[",\n]/.test(c ?? '') ? '"' + String(c).replace(/"/g, '""') + '"' : c ?? '').join(',')).join('\n');
-const tv = s => 'NSE:' + s.replace(/[&-]/g, '_'), url = s => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(tv(s));
 document.querySelectorAll('.hd').forEach(h => { const s = h.parentElement, b = document.createElement('button'); b.className = 'hide'; const off = store.get('hide', {});
   const p = x => { s.classList.toggle('off', x); b.textContent = x ? 'Show' : 'Hide'; b.setAttribute('aria-label', b.textContent + ' ' + h.textContent.replace(/Hide|Show/, '')); };
   h.append(b); p(!!off[s.id]); b.onclick = () => { const x = !s.classList.contains('off'), o = store.get('hide', {}); o[s.id] = x; store.set('hide', o); p(x); if (!x) draw(); }; });
@@ -132,54 +130,15 @@ const HM = [['Net 1-month highs', i => net('1m', i) / U.n[i], .25, i => sg(net('
 function heat() { const f = N - hr(); $('hm').innerHTML = HM.map(([n, v, mx], r) => `<span>${n}</span><div class="c">${Array.from({ length: N - f }, (_, j) => { const x = v(f + j), o = Math.min(1, Math.abs(x) / mx); return `<i data-i="${f + j}" data-r="${r}" style="background:color-mix(in srgb,var(--${x < 0 ? 'dn' : 'up'}) ${Math.round(10 + 90 * o)}%,var(--soft))"></i>`; }).join('')}</div>`).join(''); }
 $('hm').onpointermove = $('hm').onpointerdown = e => { const { i, r } = e.target.dataset || {}; if (i) $('hd').innerHTML = `<b>${fd(S.dates[i])}</b>: ${HM[r][0].toLowerCase()} ${HM[r][3](+i) || 0}`; };
 
-const R = K.rows.map(r => Object.fromEntries(K.cols.map((c, i) => [c, r[i]]))), ind = r => K.industries[r.industry];
-const group = f => { const m = new Map(); for (const r of R) { const k = ind(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return [...m].filter(([, a]) => a.length >= 3).map(([k, a]) => ({ k, a, ...f(a) })); };
-const chips = (el, rs, f) => { el.innerHTML = rs.map(r => `<a href="${url(r.symbol)}" target="_blank" rel="noopener" title="${esc(r.name)} · ${esc(ind(r))}">${esc(r.symbol)}<small>${f(r)}</small></a>`).join('') || '<small>No stock meets this test.</small>'; };
-const rows = (el, gs, bar, val, pick) => { let all = false; const go = () => { el.innerHTML = gs.slice(0, all ? 99 : 14).map((g, i) => `<button data-g="${i}"><span>${esc(g.k)} <small>${g.a.length} stocks</small></span><span class="b">${bar(g)}</span><span class="v">${val(g)}</span></button>`).join('') + (gs.length > 14 ? `<button class="more" data-m style="display:block;text-align:center">${all ? 'Show fewer' : `Show all ${gs.length} industries`}</button>` : ''); };
-  go(); el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('m' in b.dataset) { all = !all; go(); } else pick(gs[+b.dataset.g], b); }; };
-const B = (p, c) => `<i style="width:${Math.min(100, p)}%;background:var(--${c})"></i>`, lists = {};
-const pack = (rs, extra) => ({ rs, csv: () => csv([['Symbol', 'Company', 'Industry', 'Close', 'RS', 'Below 52w high %', extra[0]], ...rs.map(r => [r.symbol, r.name, ind(r), r.close, r.rs, r.belowHigh, extra[1](r)])]) });
-function clusters() {
-  const gs = group(a => ({ h3: a.filter(r => r.highs & 2), h1: a.filter(r => r.highs & 1) })).filter(g => g.h1.length || g.h3.length).sort((x, y) => y.h3.length / y.a.length - x.h3.length / x.a.length || y.h1.length / y.a.length - x.h1.length / x.a.length), mx = Math.max(...gs.map(g => g.h1.length / g.a.length), .01);
-  rows($('cl'), gs, g => B(100 * g.h1.length / g.a.length / mx, 'up2') + B(100 * g.h3.length / g.a.length / mx, 'up'), g => `${g.h3.length} at 3M, ${g.h1.length} at 1M`, (g, b) => { if (b.nextElementSibling?.className === 'chips') return b.nextElementSibling.remove(); const d = document.createElement('div'); d.className = 'chips'; d.style.margin = '8px 0'; chips(d, g.h1, r => r.highs & 8 ? '52W' : r.highs & 4 ? '6M' : r.highs & 2 ? '3M' : '1M'); b.after(d); });
-  if (!gs.length) $('cl').textContent = 'No industry has a stock at a fresh high.';
-  lists.clus = pack(gs.flatMap(g => g.h1), ['High', r => r.highs & 8 ? '52W' : r.highs & 4 ? '6M' : r.highs & 2 ? '3M' : '1M']);
-  lists.clus.csv = () => csv([['Industry', 'Stocks', 'At 3M high', 'At 1M high', 'Names'], ...gs.map(g => [g.k, g.a.length, g.h3.length, g.h1.length, g.h1.map(r => r.symbol).join(' ')])]);
-}
-const inI = v => r => v === '' || ind(r) === v;
-function momentum() {
-  const w = +$('mw').value, k = K.gains.indexOf(w), gn = +$('mg').value, v = $('mi').value, has = r => r.gain[k] != null, base = R.filter(has).filter(inI(v)), hit = base.filter(r => r.gain[k] >= gn).sort((a, b) => b.gain[k] - a.gain[k]);
-  $('mf').textContent = `${hit.length} of ${base.length} stocks (${base.length ? Math.round(100 * hit.length / base.length) : 0}%) gained at least ${gn}% over ${w} sessions.`; chips($('mc'), hit, r => sg(r.gain[k]) + '%');
-  const gs = group(a => { const t = a.filter(has), h = t.filter(r => r.gain[k] >= gn).length; return { t: t.length, h, p: t.length ? 100 * h / t.length : 0 }; }).sort((x, y) => y.p - x.p || y.t - x.t);
-  rows($('ml'), gs, g => B(g.p, 'up'), g => `${g.h} of ${g.t}, ${Math.round(g.p)}%`, g => { $('mi').value = g.k; momentum(); $('mom').scrollIntoView(); }); lists.mom = pack(hit, [`${w}-session gain %`, r => r.gain[k]]);
-}
-function highs() { const m = $('hs').value, p = +$('hp').value || 5, v = $('hi').value, h = R.filter(inI(v)).filter(r => m === 'w' ? r.belowHigh <= p : r.highs & +m).sort((a, b) => a.belowHigh - b.belowHigh); $('hp').disabled = m !== 'w';
-  $('hf').textContent = `${h.length} ${h.length === 1 ? 'stock' : 'stocks'}: ${m === 'w' ? `within ${p}% of the 52-week high` : $('hs').selectedOptions[0].text.toLowerCase()}.`; chips($('hc'), h, r => r.belowHigh ? '−' + r.belowHigh.toFixed(1) + '%' : 'at high'); lists.high = pack(h, ['RS rating', r => r.rs]); }
-function rs() { const m = +$('rm').value || 80, v = $('ri').value, base = R.filter(r => r.rs != null), h = base.filter(inI(v)).filter(r => r.rs >= m).sort((a, b) => b.rs - a.rs || (a.symbol < b.symbol ? -1 : 1)); $('rf').textContent = `${h.length} of ${base.filter(inI(v)).length} rated stocks are at ${m} or higher.`; chips($('rc'), h, r => r.rs);
-  const gs = group(a => { const t = a.filter(r => r.rs != null), k = t.filter(r => r.rs >= m).length; return { t: t.length, h: k, p: t.length ? 100 * k / t.length : 0 }; }).filter(g => g.h).sort((x, y) => y.p - x.p); rows($('rl'), gs, g => B(g.p, 'up'), g => `${g.h} of ${g.t}, ${Math.round(g.p)}%`, g => { $('ri').value = g.k; rs(); $('rsr').scrollIntoView(); }); lists.rsr = pack(h, ['Turnover ₹ crore', r => r.turnoverCr]); }
 const LG = [['1M net', i => net('1m', i)], ['3M net', i => net('3m', i)], ['6M net', i => net('6m', i)], ['52W net', i => net('52w', i)], ['Thrust', i => U.tu[i] - U.td[i]], ['> 20d', i => U.a20[i]], ['> 50d', i => U.a50[i]], ['> 200d', i => U.a200[i]]];
 function log() { const n = +gr(), ix = Array.from({ length: n }, (_, j) => L - j); $('lt').innerHTML = `<thead><tr><th class="name">Session</th>${LG.map(l => `<th>${esc(l[0])}</th>`).join('')}<th>Read</th></tr></thead><tbody>` + ix.map(i => `<tr><td class="name">${fd(S.dates[i])}</td>${LG.map(([, f], q) => { const v = f(i); return q > 4 ? `<td>${v.toFixed(0)}%</td>` : `<td class="${cls(v)}">${sg(v) || 0}</td>`; }).join('')}<td>${LAB[U.read[i]]}</td></tr>`).join('') + '</tbody>';
-  lists.log = { rs: [], csv: () => csv([['Session', ...LG.map(l => l[0]), 'Read'], ...ix.map(i => [S.dates[i], ...LG.map(l => l[1](i)), LAB[U.read[i]]])]) }; }
-document.querySelectorAll('[data-x]').forEach(e => { const k = e.dataset.x; e.innerHTML = '<button data-a="csv">Download CSV</button>' + (k === 'log' ? '' : '<button data-a="copy">Copy for TradingView</button><button data-a="ind">Copy grouped by industry</button>');
-  e.onclick = v => { const a = v.target.dataset.a, l = lists[k]; if (!a) return; if (a === 'csv') return save(`breadth-${k}-${S.dates[L]}.csv`, l.csv()); if (!l.rs.length) return say('This list is empty.'); if (a === 'copy') return copy(l.rs.map(r => tv(r.symbol)).join(','));
-    const m = {}; l.rs.forEach(r => (m[ind(r)] ??= []).push(tv(r.symbol))); copy(Object.keys(m).sort().map(i => `###${i.replace(/,/g, '')},${m[i].join(',')}`).join(',')); }; });
-
-// ---- position sizer ----
-const PF = ['pe', 'ps', 'pp', 'pa', 'pr', 'pk', 'pt'], num = i => parseFloat($(i).value.replace(/[,₹\s]/g, ''));
-function sizer(src) { const d = +pd(), e = num('pe'); if (src === 'pp') { const s = num('pp'); if (e && s) $('ps').value = +(100 * d * (e - s) / e).toFixed(2); } else if (e) { const s = num('ps'); $('pp').value = isNaN(s) ? '' : +(e * (1 - d * s / 100)).toFixed(2); }
-  store.set('size', Object.fromEntries(PF.map(i => [i, $(i).value]))); const s = num('ps'), a = num('pa'), r = num('pr'), k = num('pk'), o = $('po');
-  if (!(e > 0 && s > 0 && a > 0 && r > 0 && k > 0)) { o.textContent = s <= 0 ? `The stop must be ${d > 0 ? 'below' : 'above'} the entry price.` : 'Fill in entry, stop, account, risk and capital to see the position.'; return; }
-  const per = e * s / 100, q1 = Math.floor(a * r / 100 / per + 1e-9), q2 = Math.floor(a * k / 100 / e + 1e-9), q = Math.min(q1, q2), T = $('pt').value.split(',').map(parseFloat).filter(x => x > 0).slice(0, 4);
-  o.innerHTML = [[inr(q), `shares, limited by ${q1 <= q2 ? 'risk' : 'capital'}`], ['₹' + inr(Math.round(q * e)), `position, ${(100 * q * e / a).toFixed(1)}% of account`], ['₹' + inr(Math.round(q * per)), `at risk, ${(100 * q * per / a).toFixed(2)}% of account`], ...T.map(t => ['₹' + inr(+(e + d * t * per).toFixed(2)), `target at ${t}R, +₹${inr(Math.round(q * per * t))}`])].map(([b, t]) => `<div><b>${b}</b>${t}</div>`).join(''); }
+  lists.log = { csv: () => csv([['Session', ...LG.map(l => l[0]), 'Read'], ...ix.map(i => [S.dates[i], ...LG.map(l => l[1](i)), LAB[U.read[i]]])]) }; }
+const lists = {}; document.querySelector('[data-x=log]').innerHTML = '<button>Download CSV</button>'; document.querySelector('[data-x=log]').onclick = e => { if (e.target.tagName === 'BUTTON') save(`breadth-log-${S.dates[L]}.csv`, lists.log.csv()); };
 
 // ---- start ----
 const redo = () => { U = S.u[uni()]; };
-const uni = seg('uni', 'liquid', () => { redo(); page(); }), rr = seg('rr', 125, read), si = seg('si', 'small', stack), sr = seg('sr', innerWidth < 700 ? 125 : 400, stack), hr = seg('hr', innerWidth < 700 ? 60 : 125, heat), lm = seg('lm', 'net', () => { off.clear(); lineChart(); }), cr = seg('cr', 250, capsChart), lr = seg('lr', 250, lineChart), gr = seg('gr', 10, log), pd = seg('pd', 1, () => sizer());
+const uni = seg('uni', 'liquid', () => { redo(); page(); }), rr = seg('rr', 125, read), si = seg('si', 'small', stack), sr = seg('sr', innerWidth < 700 ? 125 : 400, stack), hr = seg('hr', innerWidth < 700 ? 60 : 125, heat), lm = seg('lm', 'net', () => { off.clear(); lineChart(); }), cr = seg('cr', 250, capsChart), lr = seg('lr', 250, lineChart), gr = seg('gr', 10, log);
 const draw = () => { stack(); capsChart(); lineChart(); }, page = () => { top(); read(); heat(); log(); draw(); };
-const io = '<option value="">All liquid stocks</option>' + K.industries.filter(i => R.some(r => ind(r) === i)).map(i => `<option>${esc(i)}</option>`).join(''); ['mi', 'hi', 'ri'].forEach(i => $(i).innerHTML = io);
-$('mg').innerHTML = [10, 15, 20, 25, 30, 40, 50, 75, 100].map(x => `<option value="${x}">${x}%</option>`).join(''); $('mg').value = 30; $('mw').innerHTML = K.gains.slice(1).map(x => `<option value="${x}">${x} sessions</option>`).join(''); $('mw').value = 90;
-const F = store.get('filters', {}); for (const [ids, f] of [[['mi', 'mg', 'mw'], momentum], [['hs', 'hp', 'hi'], highs], [['rm', 'ri'], rs]]) ids.forEach(i => { if (F[i] != null) { const o = $(i).value; $(i).value = F[i]; if ($(i).value !== F[i]) $(i).value = o; } $(i).oninput = () => { F[i] = $(i).value; store.set('filters', F); f(); }; });
-Object.entries(store.get('size', {})).forEach(([i, v]) => PF.includes(i) && ($(i).value = v)); PF.forEach(i => $(i).oninput = () => sizer(i)); $('pq').onclick = e => { if (e.target.dataset.q) { $('ps').value = e.target.dataset.q; sizer(); } };
-redo(); page(); clusters(); momentum(); highs(); rs(); sizer(); capsTables(); track('sc', stack, v => hov = v); track('cc', capsChart, v => ch = v); track('lc', lineChart, v => lh = v);
+redo(); page(); capsTables(); track('sc', stack, v => hov = v); track('cc', capsChart, v => ch = v); track('lc', lineChart, v => lh = v);
 new ResizeObserver(draw).observe($('sc')); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', draw); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); document.fonts?.ready.then(draw);
 })();
