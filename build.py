@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import history
+import ipo_base
 import ipos
 import leaders
 import sectors
@@ -45,7 +46,7 @@ def load(cls):
     names = history.table("new_names.csv", ["symbol", "name"]).set_index("symbol").name.to_dict()
     new = pd.DataFrame([{"symbol": s, "name": names.get(s, s), "sector": UNSORTED, "industry": UNSORTED, "basic": UNSORTED} for s in fresh], columns=cls.columns)
     cls = pd.concat([cls, new], ignore_index=True)
-    return px[px.s.isin(set(cls.symbol))].reset_index(drop=True), idx, cls, h["px"]
+    return px[px.s.isin(set(cls.symbol))].reset_index(drop=True), idx, cls, h
 
 
 # ---------- calculation ----------
@@ -176,14 +177,24 @@ def main():
     series["built"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     issues = []
     try:                                     # the IPO page must never stop the breadth page
-        ipo = ipos.build(everything, cls, stocks, stocks["date"], a.update, history.fetch, issues_out=issues)
+        ipo = ipos.build(everything["px"], cls, stocks, stocks["date"], a.update, history.fetch, issues_out=issues)
     except Exception as e:
         ipo = None
         print("IPO page not rebuilt:", repr(e))
     try:
+        limits = ipos.bands(history.fetch, dt.date.fromisoformat(stocks["date"])) if a.update else {}
+    except Exception as e:
+        limits = {}
+        print("Circuit limits not read:", repr(e))
+    if ipo:
+        try:
+            names = {**cls.set_index("symbol")["name"].to_dict(), **{q["symbol"]: q["name"] for q in issues if q["name"]}}
+            ipo["base"] = ipo_base.build(everything, idx["nifty"].Close, names, limits)
+        except Exception as e:
+            print("IPO base section not built:", repr(e))
+    try:
         known = cls[cls.sector != UNSORTED]
         sect = sectors.build(panel, known, idx)
-        limits = ipos.bands(history.fetch, dt.date.fromisoformat(stocks["date"])) if a.update else {}
         sect["industries"] = leaders.build(panel, known, limits)
     except Exception as e:
         sect = None

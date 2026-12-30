@@ -29,6 +29,7 @@ Then open http://localhost:8000.
 | `history/` | The prices themselves. Written by the daily run. |
 | `ref/classification.csv` | Stocks covered and their NSE industry. New listings count in breadth as "Not yet classified" until you add a line here. |
 | `ipos.py` | The IPO page: NSE's issue calendar and subscription, and the strong, watch and avoid rule. |
+| `ipo_base.py`, `site/ipobase.js`, `site/ipobase.css` | IPO Base Setup, the first section of the IPO page. Rules are at the top of `ipo_base.py`. |
 | `ref/index_members.csv` | Nifty 50, Midcap 150 and Smallcap 250 members, used only when NSE's lists cannot be read. |
 | `ref/ipo_saved.csv` | Issue list used only when NSE's feed cannot be read. |
 | `site/index.html`, `site/app.js` | The Breadth tab. |
