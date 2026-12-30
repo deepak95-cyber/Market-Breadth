@@ -64,3 +64,5 @@ Never commit a journal file or an access key here.
 `site/nav.js` and `site/nav.css` draw the sidebar on every page. To add a page, add it to the list at the top of `nav.js` and load both files in the new page as the others do.
 
 `site/library.html`, `library.css` and `library.js` are the Trading library. The text is original to this board. The light or dark choice in the sidebar is kept in the browser and applies to every page.
+
+`status.py`, `site/status.js` and `site/status.css` make the Market status block on the Breadth page. Rules and thresholds are in `status.py`.

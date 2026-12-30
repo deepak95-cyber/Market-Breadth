@@ -16,6 +16,7 @@ import ipo_base
 import ipos
 import leaders
 import sectors
+import status
 
 HERE = Path(__file__).parent
 SESSIONS = 1250            # history shown, about five years
@@ -139,6 +140,7 @@ def caps(panel, first, get=None, issues=None):
     m200 = panel["C"].rolling(200, min_periods=190).mean().iloc[-1]
     ref = pd.read_csv(HERE / "ref/index_members.csv")
     def group(key, label, index, syms):
+        panel.setdefault("groups", {})[key] = list(syms)
         d = snap.reindex([s for s in dict.fromkeys(syms) if s in snap.index])
         rs, long = liquid.reindex(d.index).dropna(), m200.reindex(d.index).dropna()
         pct = lambda x: round(100 * float(x.mean())) if len(x) else None
@@ -217,9 +219,19 @@ def main():
         print("Size groups:", [(g["name"], g["n"], g["rs"], g["a50"], g["a200"], g["near"]) for g in series["caps"]])
     except Exception as e:
         print("Size groups not built:", repr(e))
+    try:
+        now = status.build(panel, panel.get("groups", {}), idx["small"].Close, series["u"]["liquid"]["read"][-1])
+        print("Status:", now["call"], "· breakouts holding", now["held"], "of", now["breakouts"], "· IPO score", now["ipo"]["days"][-1]["s"])
+    except Exception as e:
+        now = None
+        print("Market status not built:", repr(e))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     (out / "quotes.json").write_text(json.dumps(quotes(everything, limits, stocks["date"]), separators=(",", ":"), allow_nan=False))
     (out / "series.json").write_text(json.dumps(series, separators=(",", ":"), allow_nan=False))
+    if now:
+        (out / "status.json").write_text(json.dumps(now, separators=(",", ":"), allow_nan=False))
+    else:
+        (out / "status.json").unlink(missing_ok=True)      # better no status than an old one
     if sect:
         (out / "sectors.json").write_text(json.dumps(sect, separators=(",", ":"), allow_nan=False))
     if ipo:

@@ -19,7 +19,7 @@ button:hover{background:var(--soft)}button[aria-pressed=true]{background:var(--i
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}label>*{color:var(--ink)}.hd{display:flex;justify-content:space-between;align-items:start;gap:12px}.hide{border:0;color:var(--mute);font-weight:500}
 section.off>:not(.hd){display:none}canvas{display:block;width:100%;touch-action:pan-y}.up{color:var(--up)}.dn{color:var(--dn)}.scroll{overflow-x:auto}a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><link rel="stylesheet" href="nav.css">
+</style><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="status.css">
 </head><body>
 <script src="nav.js"></script>
 
@@ -32,8 +32,14 @@ nav{position:sticky;top:0;background:var(--bg);z-index:5;border-block:1px solid 
 </style>
 <header class="w"><div class="tabs" role="navigation" aria-label="Pages"><a href="index.html" aria-current="page">Breadth</a><a href="sectors.html">Sectors</a><a href="subsectors.html">Sub-sectors</a><a href="ipos.html">IPOs</a><a href="screener.html">Screener</a><a href="journal.html">Journal</a></div><div class="top"><h1>NSE Breadth Board</h1><div class="seg" id="uni" role="group" aria-label="Stocks counted"><button data-v="liquid">Liquid stocks</button><button data-v="all">All NSE stocks</button></div></div>
 <div id="strip">Loading market data…</div></header>
-<nav aria-label="Sections"><div class="w"><a href="#stack">Breadth stack</a><a href="#caps">Large, mid, small, IPO</a><a href="#hl">Highs and lows</a><a href="#heat">Heatmap</a><a href="#line">Trend chart</a><a href="#log">Session log</a><a href="#how">Method</a></div></nav>
+<nav aria-label="Sections"><div class="w"><a href="#status">Market status</a><a href="#read">Market read</a><a href="#stack">Breadth stack</a><a href="#caps">Large, mid, small, IPO</a><a href="#hl">Highs and lows</a><a href="#heat">Heatmap</a><a href="#line">Trend chart</a><a href="#log">Session log</a><a href="#how">Method</a></div></nav>
 <main class="w">
+<section id="status" hidden><div class="hd"><h2>Market status</h2></div>
+<div class="call" id="s-call"></div>
+<div class="sg"><div><h3>Big movers</h3><p id="s-mt"></p><div id="s-mv"></div></div>
+<div><h3>Where the money is</h3><p id="s-ft"></p><div class="scroll"><table id="s-fl"></table></div></div>
+<div><h3>Strong stocks holding up</h3><p id="s-ht"></p><div class="hc" id="s-hd"></div></div>
+<div><h3>IPOs or main board</h3><p id="s-it"></p><div id="s-ip"></div></div></div></section>
 <section id="read"><h2 id="lab">&nbsp;</h2><p id="say"></p>
 <div class="row sp"><b>How the read has changed</b><div class="seg" id="rr" role="group" aria-label="Read range"><button data-v="63">3 months</button><button data-v="125">6 months</button><button data-v="250">1 year</button></div></div>
 <div id="rs" role="img" aria-label="Market read for each session, oldest on the left"></div><div id="rd"></div><div class="keys" id="rk"></div></section>
@@ -74,8 +80,11 @@ nav{position:sticky;top:0;background:var(--bg);z-index:5;border-block:1px solid 
 <p><b>Stocks counted.</b> Main-board companies only: no SME listings, no funds. Liquid means a median daily traded value of at least ₹5 crore over 50 sessions, judged day by day. The stock lists are on the Screener tab.</p>
 <p><b>Market read.</b> Four checks, one point each way: net 1-month highs above or below zero; net 6-month highs above or below zero; share above the 50-day average at 55% or more, or 45% or less; and that share up or down 2 points in five sessions. +3 or more is broad strength, +1 or +2 healthy, 0 mixed, −1 or −2 soft, −3 or less broad weakness.</p>
 <p><b>Shading on the 52-week pane.</b> Green after three sessions in a row of net new highs, red after three of net new lows, blank otherwise. Net figures there are a percentage of stocks counted.</p>
+<p><b>Market status, the call.</b> It starts from the market read. It drops one step when fewer than 40% of recent breakouts still close above the level they broke, counting first 3-month highs from the last five sessions and at least ten of them. It never goes above "Be selective" while the Smallcap 100 is below its 20-day average.</p>
+<p><b>How well the call has worked.</b> Tested on 12,889 breakouts from late 2021 to December 2026. Ten sessions later, breakouts made after the two weakest calls had gained 0.1% on average, against 1.0% after the two strongest. About half were still above their breakout level either way, and in 2025 and 2026 the call made no useful difference. Treat it as a caution gauge, not a forecast.</p>
+<p><b>Market status, the other blocks.</b> Liquid stocks only. A big mover rose or fell 4% or more in one session. Stocks holding up rose over five sessions, did not fall more than 1% on the last one, and sit above their 50-day average, within 10% of their 52-week high and in the top fifth on 3-month return. Money is traded value, and the change compares the last five sessions with the twenty before. Week and month returns are for the middle stock of each group, and micro means every liquid stock outside the three indices. IPOs are the liquid ones among the last 100 main-board listings. They are compared with all other stocks on week return, month return, share above the 20-day average and share within 15% of the high. A side needs a lead of two tests.</p>
 <p><b>Size groups.</b> Nifty 50, Nifty Midcap 150, Nifty Smallcap 250 and Nifty IPO. The inside figures use current index members. For IPOs they use the last 100 main-board listings, which is how NSE defines the index, so the list can differ slightly from the official one. Median RS is blank for IPOs because most lack a year of prices. Near high means within 10% of the 52-week high.</p>
 <p><b>Index averages.</b> 10, 20 and 50-day exponential, 200-day simple.</p>
 <p>Market information, not investment advice. Breadth helps judge risk, not direction.</p></section>
 </main><div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:14px;display:none;z-index:9"></div>
-<script src="app.js"></script></body></html>
+<script src="app.js"></script><script src="status.js"></script></body></html>
