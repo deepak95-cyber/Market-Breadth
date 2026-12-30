@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 MOVE = .04                 # a big day: 4% or more
+FLOW_MIN = 1e8            # money flow: median traded value over 20 sessions, in rupees
 HOLDS = 40                 # below this share of recent breakouts still working, the call drops one step
 CALLS = ["none", "small", "select", "normal", "full"]
 
@@ -52,7 +53,34 @@ def compare(a, b):
     return out
 
 
-def build(p, groups, small, read):
+def segments(p, sets):
+    """Four size groups: how their stocks did, and how much of the money they drew. Stocks trading Rs 10 crore or more a day."""
+    C, val = p["C"], p["C"] * p["V"]
+    i = len(C) - 1
+    ok = val.fillna(0).iloc[-20:].median() >= FLOW_MIN
+    c, m20 = C.iloc[i], C.iloc[i - 19:i + 1].mean()
+    rows, total = [], {}
+    for name, index, syms in sets:
+        s = [x for x in dict.fromkeys(syms) if x in C.columns and ok[x]]
+        total[name] = val[s].sum(axis=1)
+        rows.append({"name": name, "index": index, "n": len(s), "w1": 100 * (c[s] / C.iloc[i - 5][s] - 1).median(),
+                     "m1": 100 * (c[s] / C.iloc[i - 21][s] - 1).median(), "a20": 100 * (c[s] > m20[s]).mean()})
+    t = pd.DataFrame(total)
+    now, before = t.iloc[-5:].sum(), t.iloc[-25:-5].sum()
+    for r in rows:
+        k = r["name"]
+        r["share"] = 100 * now[k] / now.sum()
+        r["chg"] = r["share"] - 100 * before[k] / before.sum()
+        r["times"] = (now[k] / 5) / (before[k] / 20)
+        r["up"] = bool(r["a20"] > 50 and r["m1"] > 0)
+    for key in ("w1", "m1", "a20", "chg"):          # 3, 2, 1 and 0 points for first to last on each of the four measures
+        for pts, r in enumerate(sorted(rows, key=lambda r: r[key])):
+            r["pts"] = r.get("pts", 0) + pts
+    all20 = 100 * (c[ok[ok].index] > m20[ok[ok].index]).mean()
+    return [{k: v if isinstance(v, (str, bool, int)) else _r(v, 2 if k == "times" else 1) for k, v in r.items()} for r in rows], _r(all20, 0), int(ok.sum())
+
+
+def build(p, groups, sets, small, read):
     C, V, liq = p["C"], p["V"], p["liq"]
     i = len(C) - 1
     ch1, day = C.iloc[i] / C.iloc[i - 1] - 1, C.index[i]
@@ -70,7 +98,6 @@ def build(p, groups, small, read):
     pick = w1[(w1 > 0) & (ch1[names] > -.01) & (c > m50) & (c >= .9 * top) & (m3.rank(pct=True) >= .8)].sort_values(ascending=False)
 
     ipo = [s for s in groups.get("ipo", []) if s in C.columns]
-    size = [s for k in ("nifty", "mid150", "small250") for s in groups.get(k, [])]
     main = [s for s in C.columns if s not in set(ipo)]
     duel = []
     for j in range(i - 9, i + 1):
@@ -83,19 +110,11 @@ def build(p, groups, small, read):
     move = C.pct_change(fill_method=None)
     rising = 100 * money.where(move > 0).sum(axis=1) / money.where(move.notna()).sum(axis=1)
     total = money.sum(axis=1)
-    sets = [("Large", groups.get("nifty", [])), ("Mid", groups.get("mid150", [])), ("Small", groups.get("small250", [])),
-            ("Micro", [s for s in C.columns if s not in set(size)])]
-    flow = []
-    for name, syms in sets:
-        s = [x for x in syms if x in C.columns]
-        x, was = look(p, i, s), look(p, i - 5, s)
-        share = 100 * money[s].sum(axis=1) / total
-        flow.append({"name": name, "n": x["n"], "w1": _r(x["w1"]), "m1": _r(x["m1"]), "a20": _r(x["a20"], 0), "was": _r(was["a20"], 0),
-                     "share": _r(share.iloc[-5:].mean()), "chg": _r(share.iloc[-5:].mean() - share.iloc[-25:-5].mean())})
+    flow, all20, nflow = segments(p, sets)
     big = move.iloc[-20:].where(liq.iloc[-20:])
     moves = {"d": list(C.index[-20:]), "u": [int(x) for x in (big >= MOVE).sum(axis=1)], "n": [int(x) for x in (big <= -MOVE).sum(axis=1)]}
     return {"date": day, "call": CALLS[max(0, int(level))], "read": int(read), "breakouts": n, "held": _r(held, 0), "indexUp": above, "moves": moves,
             "hold": [{"s": s, "w1": _r(x)} for s, x in pick.head(8).items()], "holdN": len(pick),
             "ipo": {"days": duel, "a": {k: _r(v) for k, v in a.items()}, "b": {k: _r(v) for k, v in b.items()}},
             "flow": {"up": _r(rising.iloc[-1], 0), "up5": _r(rising.iloc[-5:].mean(), 0), "up20": _r(rising.iloc[-20:].mean(), 0),
-                     "value": _r(100 * (total.iloc[-5:].mean() / total.iloc[-25:-5].mean() - 1), 0), "sets": flow}}
+                     "value": _r(100 * (total.iloc[-5:].mean() / total.iloc[-25:-5].mean() - 1), 0), "sets": flow, "a20": all20, "n": nflow}}

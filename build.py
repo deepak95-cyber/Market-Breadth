@@ -29,6 +29,8 @@ INDICES = {"nifty": "nifty 50", "mid": "nifty midcap 100", "small": "nifty small
            "mid150": "nifty midcap 150", "small250": "nifty smallcap 250", "ipo": "nifty ipo"}
 SIZES = [("Large", "nifty", "Nifty 50", "ind_nifty50list"), ("Mid", "mid150", "Nifty Midcap 150", "ind_niftymidcap150list"),
          ("Small", "small250", "Nifty Smallcap 250", "ind_niftysmallcap250list")]
+FLOW = [("Large", "Nifty 100", "ind_nifty100list"), ("Mid", "Nifty Midcap 150", "ind_niftymidcap150list"),      # money flow groups
+        ("Small", "Nifty Smallcap 250", "ind_niftysmallcap250list"), ("Micro", "Nifty Microcap 250", "ind_niftymicrocap250_list")]
 IPO_COUNT = 100            # Nifty IPO follows the last 100 main-board IPOs
 ALL = INDICES | sectors.INDEX_FILES
 
@@ -132,13 +134,29 @@ def compute(px, idx, cls):
     return out, stocks, panel
 
 
+def members(index, file, get=None, seen={}):
+    """Current members of an index from NSE, or the saved list when NSE cannot be read."""
+    if index in seen:
+        return seen[index]
+    ref = pd.read_csv(HERE / "ref/index_members.csv")
+    syms = ref[ref["index"] == index].symbol.tolist()
+    raw = get and get(f"https://nsearchives.nseindia.com/content/indices/{file}.csv")
+    if raw:
+        try:
+            live = pd.read_csv(io.BytesIO(raw)).Symbol.str.strip().tolist()
+            syms = live if len(live) >= .8 * len(syms) else syms
+        except Exception as e:
+            print("  member list for", index, "not read:", e)
+    seen[index] = syms
+    return syms
+
+
 def caps(panel, first, get=None, issues=None):
     """What is happening inside each size group on the last session."""
     snap = sectors.snapshot({**panel, "liq": panel["C"].notna()}, len(panel["C"]) - 1)
     liquid = sectors.snapshot(panel, len(panel["C"]) - 1).rs       # RS is ranked among liquid stocks, as elsewhere
     c = panel["C"].iloc[-1]
     m200 = panel["C"].rolling(200, min_periods=190).mean().iloc[-1]
-    ref = pd.read_csv(HERE / "ref/index_members.csv")
     def group(key, label, index, syms):
         panel.setdefault("groups", {})[key] = list(syms)
         d = snap.reindex([s for s in dict.fromkeys(syms) if s in snap.index])
@@ -148,15 +166,7 @@ def caps(panel, first, get=None, issues=None):
                 "a50": pct(d.a50.dropna()), "a200": pct(c.reindex(long.index) > long) if len(long) >= len(d) / 4 else None, "near": pct(d.below <= 10)}
     out = []
     for label, key, index, file in SIZES:
-        syms = ref[ref["index"] == index].symbol.tolist()
-        raw = get and get(f"https://nsearchives.nseindia.com/content/indices/{file}.csv")
-        if raw:
-            try:
-                live = pd.read_csv(io.BytesIO(raw)).Symbol.str.strip().tolist()
-                syms = live if len(live) >= .8 * len(syms) else syms
-            except Exception as e:
-                print("  member list for", index, "not read:", e)
-        out.append(group(key, label, index, syms))
+        out.append(group(key, label, index, members(index, file, get)))
     day = panel["C"].index[-1]
     listed = {x["symbol"]: x["listed"] for x in issues or [] if x["listed"] and not x["sme"] and x["listed"] <= day}
     if len([s for s in listed if s in snap.index]) < IPO_COUNT:     # saved list is short: use first trading dates instead
@@ -220,7 +230,8 @@ def main():
     except Exception as e:
         print("Size groups not built:", repr(e))
     try:
-        now = status.build(panel, panel.get("groups", {}), idx["small"].Close, series["u"]["liquid"]["read"][-1])
+        sets = [(name, index, members(index, file, history.fetch if a.update else None)) for name, index, file in FLOW]
+        now = status.build(panel, panel.get("groups", {}), sets, idx["small"].Close, series["u"]["liquid"]["read"][-1])
         print("Status:", now["call"], "· breakouts holding", now["held"], "of", now["breakouts"], "· IPO score", now["ipo"]["days"][-1]["s"])
     except Exception as e:
         now = None

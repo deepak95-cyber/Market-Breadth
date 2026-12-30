@@ -20,10 +20,11 @@
   };
   draw(); new ResizeObserver(draw).observe(sec);
 
-  /* money */
-  const F = D.flow, side = F.up5 >= 55 ? "Buyers have the upper hand this week." : F.up5 <= 45 ? "Sellers have the upper hand this week." : "Buying and selling were even this week.", last = F.up <= 40 && F.up5 > 45 ? " The last session was clearly weaker." : F.up >= 60 && F.up5 < 55 ? " The last session was clearly stronger." : "";
-  $("s-ft").innerHTML = `${side}${last} Rising stocks took <b>${F.up}%</b> of traded value on the last day and ${F.up5}% over five days. Trading was ${Math.abs(F.value) < 5 ? "about normal" : `${Math.abs(F.value)}% ${F.value > 0 ? "above" : "below"} normal`}.`;
-  $("s-fl").innerHTML = `<thead><tr><th class="name">Size</th><th>1 week</th><th>1 month</th><th>Above 20-day</th><th>Share of money</th><th>Change</th></tr></thead><tbody>${F.sets.map(s => `<tr><td class="name">${s.name} <small>${s.n}</small></td><td>${pc(s.w1)}</td><td>${pc(s.m1)}</td><td>${s.a20}% <small>was ${s.was}%</small></td><td>${s.share.toFixed(0)}%</td><td>${pc(s.chg).replace("%", " pts")}</td></tr>`).join("")}</tbody>`;
+  /* money flow */
+  const F = D.flow, G = F.sets, list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1), top = Math.max(...G.map(s => s.pts)), lead = G.filter(s => s.pts === top), ups = G.filter(s => s.up), weak = G.every(s => !s.up) && F.a20 < 40;
+  $("s-ft").innerHTML = `<b>${weak ? "Money is leaving the market." : ups.length === 4 ? "Money is coming into every size group." : ups.length ? `Money is going into ${list(ups.map(s => s.name.toLowerCase()))} caps.` : "No size group is in an uptrend."}</b> ${F.a20}% of ${F.n} liquid stocks are above their 20-day average, and rising stocks took ${F.up}% of the money on the last day. ${list(lead.map(s => s.name))} caps rank ${weak ? "best, but that only means they are holding up better" : "best"}.`;
+  const best = k => { const v = Math.max(...G.map(s => s[k])); return s => s[k] === v ? '<em>best</em>' : ""; }, B = { w1: best("w1"), m1: best("m1"), a20: best("a20"), chg: best("chg") };
+  $("s-fl").innerHTML = G.map(s => `<div class="mf"><h4>${s.name} cap</h4><p>${s.pts} of 12 points</p><dl>${[["1 week", B.w1(s) + pc(s.w1)], ["1 month", B.m1(s) + pc(s.m1)], ["Above 20-day avg", B.a20(s) + s.a20.toFixed(1) + "%"], ["Share of money", s.share.toFixed(1) + "%"], ["Share change", B.chg(s) + pc(s.chg).replace("%", " pts")], ["Money vs last month", s.times.toFixed(2) + "×"], ["Trend", s.up ? '<span class="up">✓ Up</span>' : '<span class="dn">✕ Not up</span>']].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl><small>${s.n} stocks, ${s.index}</small></div>`).join("");
 
   /* strong stocks */
   $("s-ht").innerHTML = D.hold.length ? `${D.holdN} strong stock${D.holdN === 1 ? "" : "s"} near a high rose over the past week. The top ${D.hold.length} by gain; click one for its chart.` : "No strong stock near a high rose over the past week. That is rare, and a sign of heavy selling.";
