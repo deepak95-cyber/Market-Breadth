@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import history
 import ipos
+import leaders
 import sectors
 
 HERE = Path(__file__).parent
@@ -180,7 +181,10 @@ def main():
         ipo = None
         print("IPO page not rebuilt:", repr(e))
     try:
-        sect = sectors.build(panel, cls[cls.sector != UNSORTED], idx)
+        known = cls[cls.sector != UNSORTED]
+        sect = sectors.build(panel, known, idx)
+        limits = ipos.bands(history.fetch, dt.date.fromisoformat(stocks["date"])) if a.update else {}
+        sect["industries"] = leaders.build(panel, known, limits)
     except Exception as e:
         sect = None
         print("Sector pages not rebuilt:", repr(e))

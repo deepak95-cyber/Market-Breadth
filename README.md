@@ -32,6 +32,8 @@ Then open http://localhost:8000.
 | `ref/index_members.csv` | Nifty 50, Midcap 150 and Smallcap 250 members, used only when NSE's lists cannot be read. |
 | `ref/ipo_saved.csv` | Issue list used only when NSE's feed cannot be read. |
 | `site/index.html`, `site/app.js` | The Breadth tab. |
+| `leaders.py` | The Top 7 industries and their strongest sub-sectors. Score weights and label rules are near the top. |
+| `ref/parts.csv` | Finer groups for those two sections, such as API & CDMO. Add or move a stock here. |
 | `sectors.py` | Sectors and Sub-sectors: scores, leaders, rotation. The rules are near the top. |
 | `site/sectors.html`, `site/subsectors.html`, `site/sectors.js`, `site/base.css` | The Sectors and Sub-sectors tabs. |
 | `site/ipos.html`, `site/ipos.js` | The IPOs tab. |

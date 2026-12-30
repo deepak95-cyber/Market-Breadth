@@ -11,6 +11,25 @@ const seg = (id, fn) => $(id).onclick = e => { const v = e.target.dataset.v; if 
 $('when').textContent = `Close of ${new Date(D.date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}. ${D.stocks.toLocaleString('en-IN')} liquid stocks in ${D.sectors.length} sectors.`;
 const table = (l, basic) => `<table><thead><tr><th class="name">Stock</th><th>RS</th><th>1D</th><th>1W</th><th>1M</th><th>From high</th><th>₹ crore</th></tr></thead><tbody>${l.map(s => `<tr><td class="name" title="${esc(s.n)}">${A(s.s)}</td><td>${s.rs ?? '–'}</td><td class="${cl(s.d1)}">${pc(s.d1)}</td><td class="${cl(s.w1)}">${pc(s.w1)}</td><td class="${cl(s.m1)}">${pc(s.m1)}</td><td>${s.below > 0 ? '−' + s.below.toFixed(1) + '%' : 'at high'}</td><td>${cr(s.cr)}</td></tr>`).join('')}</tbody></table>`;
 
+
+// Industries ranked by score, and the strongest parts inside the top 7
+const I = D.industries || [], slug = s => s.toLowerCase().replace(/[^a-z]+/g, '-'), bits = s => `<b>${esc(s.s)}</b>${s.rs == null ? '' : `<i class="rs${s.rs < 50 ? ' lo' : ''}">RS ${s.rs}</i>`}${s.ckt == null ? '' : s.ckt ? `<i class="ck">Ckt ${s.ckt}%</i>` : '<i class="ck free">No ckt</i>'}`, em = s => s.tag ? `<em class="${s.tag}">${s.tag}</em>` : '';
+const pill = (s, t) => `<a class="pl" href="${url(s.s)}" target="_blank" rel="noopener" title="${esc(s.n)}">${bits(s)}${t ? em(s) : ''}</a>`, meter = (v, c = '') => `<div class="scr"><span class="track" role="progressbar" aria-label="Score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}"><i class="${c}" style="width:${v}%"></i></span><b>${v}</b></div>`;
+if (I.length && $('inds')) {
+  $('industries').hidden = false;
+  const chg = (o, i) => o.was == null ? 'new' : o.was === i + 1 ? '=' : o.was > i + 1 ? `<span class="up">▲${o.was - i - 1}</span>` : `<span class="dn">▼${i + 1 - o.was}</span>`, wk = w => w >= 3 ? '3+ weeks in the Top 7' : w === 2 ? '2nd week in the Top 7' : 'New in the Top 7 this week';
+  $('inds').innerHTML = I.map((o, i) => `<article class="ind"><div class="no" title="Change in rank since the previous session"><b>${i + 1}</b>${chg(o, i)}</div><div class="body"><div class="top1"><h3><a href="subsectors.html#${slug(o.name)}">${esc(o.name)}</a></h3><div class="tags"><span>Sector: ${esc(o.parent)}</span><span class="wk">${wk(o.weeks)}</span></div></div>
+    <div class="rest"><div class="nums"><span><b>${o.lead}/${o.n}</b> momentum leaders</span><span><b>${o.near}/${o.n}</b> near 52W high</span><span><b>${o.setup}</b> in a setup (tight or pullback)</span><span>1D ${P(o.d1)}</span><span>1W ${P(o.w1)}</span><span>1M ${P(o.m1)}</span></div><p class="sup">Support: <b>${o.support}</b></p>
+    <div class="pills">Leaders ${o.stocks.map(s => pill(s, 1)).join('') || 'none near a 52-week high'}</div>${o.stocks.length ? `<details><summary>Strongest leaders (${o.stocks.length})</summary><div class="scroll"><table class="lt"><thead><tr><th class="name">Stock</th><th>1D</th><th>1W</th><th>From high</th><th>₹ Cr</th></tr></thead><tbody>${o.stocks.map(s => `<tr><td class="name"><a href="${url(s.s)}" target="_blank" rel="noopener" title="${esc(s.n)}"><b>${esc(s.s)}</b></a>${bits(s).replace(/^<b>.*?<\/b>/, '')}${em(s)}</td><td class="${cl(s.d1)}">${pc(s.d1)}</td><td class="${cl(s.w1)}">${pc(s.w1)}</td><td>${pc(s.high)}</td><td>${cr(s.cr)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}</div></div>${meter(o.score)}</article>`).join('');
+  $('ct').onclick = () => copy(I.flatMap(o => o.stocks.map(s => s.s)));
+  $('cn').onclick = async () => { try { await navigator.clipboard.writeText(I.map(o => o.name).join('\n')); say('Copied the 7 industry names.'); } catch { say('Your browser blocked the copy.'); } };
+}
+if (I.length && $('parts')) {
+  $('top7').hidden = false;
+  $('parts').innerHTML = I.map((o, i) => `<article class="part" id="${slug(o.name)}"><header><b>#${i + 1}</b><div><h3>${esc(o.name)}</h3><p>Strongest parts of this sector</p></div></header>${o.parts.map((p, j) => `<div class="pt"><div class="hd"><span><small>${j + 1}</small>${esc(p.name)}</span><span>1M ${P(p.m1)}</span></div>${meter(p.score, p.score < 70 ? 'mid' : '')}<div class="pills">${p.stocks.map(s => pill(s)).join('')}</div></div>`).join('') || '<p>No part has three liquid stocks.</p>'}</article>`).join('');
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+
 if ($('rank')) {
   const move = s => s.was == null ? '' : s.was > s.r ? `<small class="up">▲ ${s.was - s.r} in a week</small>` : s.was < s.r ? `<small class="dn">▼ ${s.r - s.was} in a week</small>` : '';
   D.sectors.forEach((s, i) => s.r = i + 1);

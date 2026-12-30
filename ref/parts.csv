@@ -1,0 +1,376 @@
+symbol,group,part
+AARTIDRUGS,Pharma & Healthcare,API & CDMO
+AARTIIND,Chemicals,Specialty chemicals
+AARTIPHARM,Pharma & Healthcare,API & CDMO
+ABBOTINDIA,Pharma & Healthcare,MNC pharma
+ACE,Industrial Products & Machinery,Industrial machinery
+ACUTAAS,Chemicals,Specialty chemicals
+AEQUS,Defence & Aerospace,"Aircraft, missiles & explosives"
+AEROFLEX,Industrial Products & Machinery,Precision & aerospace parts
+AETHER,Chemicals,Specialty chemicals
+AGARWALEYE,Hospitals & Diagnostics,Specialty care
+AHCL,Pharma & Healthcare,Mid & small formulations
+AJANTPHARM,Pharma & Healthcare,Mid & small formulations
+AJAXENGG,Industrial Products & Machinery,Industrial machinery
+AKUMS,Pharma & Healthcare,API & CDMO
+ALICON,Auto & Auto Parts,Auto forgings & castings
+ALIVUS,Pharma & Healthcare,API & CDMO
+ALKEM,Pharma & Healthcare,Large formulations
+ALKYLAMINE,Chemicals,Specialty chemicals
+ALOKINDS,Textiles & Apparel,Yarn & fabric
+AMANTA,Pharma & Healthcare,Mid & small formulations
+ANTHEM,Pharma & Healthcare,API & CDMO
+ANUP,Industrial Products & Machinery,Process plant & equipment
+ANURAS,Chemicals,Specialty chemicals
+APLAPOLLO,Industrial Products & Machinery,Steel pipes & products
+APLLTD,Pharma & Healthcare,Mid & small formulations
+APOLLO,Defence & Aerospace,"Aircraft, missiles & explosives"
+APOLLOHOSP,Hospitals & Diagnostics,Hospital chains
+APOLLOPIPE,Industrial Products & Machinery,Pipes & plastics
+ARE&M,Auto & Auto Parts,"Auto electricals, lights & batteries"
+ARTEMISMED,Hospitals & Diagnostics,Hospital chains
+ARVIND,Textiles & Apparel,Garment exporters
+ASAHIINDIA,Auto & Auto Parts,"Body, glass & interiors"
+ASHOKLEY,Auto & Auto Parts,"Cars, trucks & tractors"
+ASKAUTOLTD,Auto & Auto Parts,"Body, glass & interiors"
+ASTERDM,Hospitals & Diagnostics,Hospital chains
+ASTRAL,Industrial Products & Machinery,Pipes & plastics
+ASTRAMICRO,Defence & Aerospace,Defence electronics
+ASTRAZEN,Pharma & Healthcare,MNC pharma
+ATHERENERG,Auto & Auto Parts,Two & three wheelers
+ATUL,Chemicals,Specialty chemicals
+AUROPHARMA,Pharma & Healthcare,Large formulations
+AVALON,Industrial Products & Machinery,Electronics manufacturing
+AVANTEL,Defence & Aerospace,Defence electronics
+AXISCADES,Defence & Aerospace,"Aircraft, missiles & explosives"
+AZAD,Industrial Products & Machinery,Precision & aerospace parts
+BAJAJ-AUTO,Auto & Auto Parts,Two & three wheelers
+BAJAJHCARE,Pharma & Healthcare,API & CDMO
+BALAMINES,Chemicals,Specialty chemicals
+BALUFORGE,Industrial Products & Machinery,Precision & aerospace parts
+BANCOINDIA,Auto & Auto Parts,Engine & drivetrain parts
+BASF,Chemicals,Specialty chemicals
+BDL,Defence & Aerospace,"Aircraft, missiles & explosives"
+BEL,Defence & Aerospace,Defence electronics
+BELRISE,Auto & Auto Parts,"Body, glass & interiors"
+BEML,Defence & Aerospace,"Aircraft, missiles & explosives"
+BETA,Pharma & Healthcare,Mid & small formulations
+BHARATFORG,Auto & Auto Parts,Auto forgings & castings
+BIOCON,Pharma & Healthcare,Large formulations
+BLISSGVS,Pharma & Healthcare,Mid & small formulations
+BLUEJET,Pharma & Healthcare,API & CDMO
+BONFIG,Industrial Products & Machinery,Process plant & equipment
+BORORENEW,Industrial Products & Machinery,Solar equipment
+BOSCHLTD,Auto & Auto Parts,"Auto electricals, lights & batteries"
+CAMLINFINE,Chemicals,Specialty chemicals
+CANTABIL,Textiles & Apparel,Apparel brands & retail
+CAPLIPOINT,Pharma & Healthcare,Mid & small formulations
+CARRARO,Auto & Auto Parts,Engine & drivetrain parts
+CIEINDIA,Auto & Auto Parts,Auto forgings & castings
+CIPLA,Pharma & Healthcare,Large formulations
+CLEAN,Chemicals,Specialty chemicals
+COCHINSHIP,Defence & Aerospace,Shipbuilders
+COCKERILL,Industrial Products & Machinery,Process plant & equipment
+COHANCE,Pharma & Healthcare,API & CDMO
+CONCORDBIO,Pharma & Healthcare,API & CDMO
+CORONA,Pharma & Healthcare,Mid & small formulations
+CPPLUS,Industrial Products & Machinery,Electronics manufacturing
+CRAFTSMAN,Auto & Auto Parts,Auto forgings & castings
+CUMMINSIND,Industrial Products & Machinery,Pumps & engines
+CYIENTDLM,Defence & Aerospace,Defence electronics
+DATAPATTNS,Defence & Aerospace,Defence electronics
+DCAL,Pharma & Healthcare,Mid & small formulations
+DCXINDIA,Defence & Aerospace,Defence electronics
+DEEDEV,Industrial Products & Machinery,Process plant & equipment
+DEEPAKNTR,Chemicals,Specialty chemicals
+DHOOTTRANS,Auto & Auto Parts,"Auto electricals, lights & batteries"
+DIVGIITTS,Auto & Auto Parts,Engine & drivetrain parts
+DIVISLAB,Pharma & Healthcare,API & CDMO
+DRREDDY,Pharma & Healthcare,Large formulations
+DYNAMATECH,Defence & Aerospace,"Aircraft, missiles & explosives"
+EICHERMOT,Auto & Auto Parts,Two & three wheelers
+EIMCOELECO,Industrial Products & Machinery,Industrial machinery
+ELECON,Industrial Products & Machinery,Industrial machinery
+ELGIEQUIP,Industrial Products & Machinery,Pumps & engines
+EMCURE,Pharma & Healthcare,Mid & small formulations
+EMMVEE,Industrial Products & Machinery,Solar equipment
+ENDURANCE,Auto & Auto Parts,"Brakes, suspension & controls"
+ERIS,Pharma & Healthcare,Mid & small formulations
+ESCORTS,Auto & Auto Parts,"Cars, trucks & tractors"
+EVONILE,Pharma & Healthcare,API & CDMO
+EXIDEIND,Auto & Auto Parts,"Auto electricals, lights & batteries"
+FAZE3Q,Textiles & Apparel,Home textiles
+FCL,Chemicals,Specialty chemicals
+FDC,Pharma & Healthcare,Mid & small formulations
+FERMENTA,Pharma & Healthcare,API & CDMO
+FIEMIND,Auto & Auto Parts,"Auto electricals, lights & batteries"
+FILATEX,Textiles & Apparel,Yarn & fabric
+FINEORG,Chemicals,Specialty chemicals
+FINPIPE,Industrial Products & Machinery,Pipes & plastics
+FLUOROCHEM,Chemicals,Fluorochemicals
+FMGOETZE,Auto & Auto Parts,Engine & drivetrain parts
+FORCEMOT,Auto & Auto Parts,"Cars, trucks & tractors"
+FORTIS,Hospitals & Diagnostics,Hospital chains
+FOSECOIND,Chemicals,Specialty chemicals
+FREDUN,Pharma & Healthcare,Mid & small formulations
+GABRIEL,Auto & Auto Parts,"Brakes, suspension & controls"
+GALAPREC,Industrial Products & Machinery,Precision & aerospace parts
+GALAXYSURF,Chemicals,Specialty chemicals
+GANECOS,Textiles & Apparel,Apparel brands & retail
+GHCLTEXTIL,Textiles & Apparel,Yarn & fabric
+GKSL,Hospitals & Diagnostics,Hospital chains
+GLAND,Pharma & Healthcare,API & CDMO
+GLAXO,Pharma & Healthcare,MNC pharma
+GLENMARK,Pharma & Healthcare,Large formulations
+GMMPFAUDLR,Industrial Products & Machinery,Process plant & equipment
+GNA,Auto & Auto Parts,Auto forgings & castings
+GOKEX,Textiles & Apparel,Garment exporters
+GOODLUCK,Industrial Products & Machinery,Steel pipes & products
+GRANULES,Pharma & Healthcare,API & CDMO
+GREAVESCOT,Industrial Products & Machinery,Pumps & engines
+GRSE,Defence & Aerospace,Shipbuilders
+GRWRHITECH,Chemicals,Specialty chemicals
+GUFICBIO,Pharma & Healthcare,Mid & small formulations
+GUJTHEM,Pharma & Healthcare,API & CDMO
+HAL,Defence & Aerospace,"Aircraft, missiles & explosives"
+HAPPYFORGE,Industrial Products & Machinery,Precision & aerospace parts
+HARIOMPIPE,Industrial Products & Machinery,Steel pipes & products
+HARSHA,Industrial Products & Machinery,Precision & aerospace parts
+HCG,Hospitals & Diagnostics,Specialty care
+HDFIRE,Industrial Products & Machinery,Process plant & equipment
+HEROMOTOCO,Auto & Auto Parts,Two & three wheelers
+HEROMOTORS,Auto & Auto Parts,Engine & drivetrain parts
+HEXT,Industrial Products & Machinery,Industrial machinery
+HIKAL,Pharma & Healthcare,API & CDMO
+HIMATSEIDE,Textiles & Apparel,Home textiles
+HITECH,Industrial Products & Machinery,Steel pipes & products
+HLEGLAS,Industrial Products & Machinery,Process plant & equipment
+HYUNDAI,Auto & Auto Parts,"Cars, trucks & tractors"
+ICIL,Textiles & Apparel,Home textiles
+IDEAFORGE,Defence & Aerospace,Defence electronics
+INDNIPPON,Auto & Auto Parts,"Auto electricals, lights & batteries"
+INDOCO,Pharma & Healthcare,Mid & small formulations
+INDOMIM,Industrial Products & Machinery,Precision & aerospace parts
+INDORAMA,Textiles & Apparel,Yarn & fabric
+INDRAMEDCO,Hospitals & Diagnostics,Hospital chains
+INDSWFTLAB,Pharma & Healthcare,Mid & small formulations
+INGERRAND,Industrial Products & Machinery,Pumps & engines
+INNOVACAP,Pharma & Healthcare,API & CDMO
+INOXINDIA,Industrial Products & Machinery,Process plant & equipment
+INOXWIND,Industrial Products & Machinery,Wind energy
+IOLCP,Pharma & Healthcare,API & CDMO
+IPCALAB,Pharma & Healthcare,Mid & small formulations
+JAICORPLTD,Industrial Products & Machinery,Pipes & plastics
+JAMNAAUTO,Auto & Auto Parts,"Brakes, suspension & controls"
+JASH,Industrial Products & Machinery,Process plant & equipment
+JAYBARMARU,Auto & Auto Parts,"Body, glass & interiors"
+JBMA,Auto & Auto Parts,"Body, glass & interiors"
+JINDALSAW,Industrial Products & Machinery,Steel pipes & products
+JINDWORLD,Textiles & Apparel,Yarn & fabric
+JISLJALEQS,Industrial Products & Machinery,Pipes & plastics
+JLHL,Hospitals & Diagnostics,Hospital chains
+JNKINDIA,Industrial Products & Machinery,Process plant & equipment
+JTLIND,Industrial Products & Machinery,Steel pipes & products
+JUBLINGREA,Chemicals,Specialty chemicals
+JUBLPHARMA,Pharma & Healthcare,Mid & small formulations
+JYOTICNC,Industrial Products & Machinery,Industrial machinery
+KABRAEXTRU,Industrial Products & Machinery,Industrial machinery
+KAYNES,Industrial Products & Machinery,Electronics manufacturing
+KENNAMET,Industrial Products & Machinery,Industrial machinery
+KIMS,Hospitals & Diagnostics,Hospital chains
+KINGFA,Industrial Products & Machinery,Pipes & plastics
+KIRLOSBROS,Industrial Products & Machinery,Pumps & engines
+KIRLOSENG,Industrial Products & Machinery,Pumps & engines
+KIRLPNU,Industrial Products & Machinery,Pumps & engines
+KITEX,Textiles & Apparel,Garment exporters
+KMCSHIL,Hospitals & Diagnostics,Hospital chains
+KOPRAN,Pharma & Healthcare,API & CDMO
+KOVAI,Hospitals & Diagnostics,Hospital chains
+KPL,Pharma & Healthcare,API & CDMO
+KPRMILL,Textiles & Apparel,Yarn & fabric
+KRISHNADEF,Industrial Products & Machinery,Precision & aerospace parts
+KROSS,Auto & Auto Parts,Auto forgings & castings
+KRSNAA,Hospitals & Diagnostics,Diagnostics
+KSB,Industrial Products & Machinery,Pumps & engines
+KUSUMGAR,Textiles & Apparel,Yarn & fabric
+LALPATHLAB,Hospitals & Diagnostics,Diagnostics
+LAURUSLABS,Pharma & Healthcare,API & CDMO
+LGBBROSLTD,Auto & Auto Parts,Engine & drivetrain parts
+LLOYDSENGG,Industrial Products & Machinery,Process plant & equipment
+LMW,Industrial Products & Machinery,Industrial machinery
+LUMAXIND,Auto & Auto Parts,"Auto electricals, lights & batteries"
+LUMAXTECH,Auto & Auto Parts,"Auto electricals, lights & batteries"
+LUPIN,Pharma & Healthcare,Large formulations
+LUXIND,Textiles & Apparel,Apparel brands & retail
+LXCHEM,Chemicals,Specialty chemicals
+M&M,Auto & Auto Parts,"Cars, trucks & tractors"
+MACPOWER,Industrial Products & Machinery,Industrial machinery
+MAHSEAMLES,Industrial Products & Machinery,Steel pipes & products
+MANINDS,Industrial Products & Machinery,Steel pipes & products
+MANIPALHOS,Hospitals & Diagnostics,Hospital chains
+MANKIND,Pharma & Healthcare,Large formulations
+MANOMAY,Textiles & Apparel,Yarn & fabric
+MARKSANS,Pharma & Healthcare,Mid & small formulations
+MARUTI,Auto & Auto Parts,"Cars, trucks & tractors"
+MAXHEALTH,Hospitals & Diagnostics,Hospital chains
+MAZDOCK,Defence & Aerospace,Shipbuilders
+MEDANTA,Hospitals & Diagnostics,Hospital chains
+MENONBE,Auto & Auto Parts,Engine & drivetrain parts
+METROPOLIS,Hospitals & Diagnostics,Diagnostics
+MIDHANI,Defence & Aerospace,"Aircraft, missiles & explosives"
+MINDACORP,Auto & Auto Parts,"Auto electricals, lights & batteries"
+MMFL,Auto & Auto Parts,Auto forgings & castings
+MOMSBELIEF,Hospitals & Diagnostics,Specialty care
+MOREPENLAB,Pharma & Healthcare,Mid & small formulations
+MOTHERSON,Auto & Auto Parts,"Body, glass & interiors"
+MSUMI,Auto & Auto Parts,"Auto electricals, lights & batteries"
+MTARTECH,Industrial Products & Machinery,Precision & aerospace parts
+NATCOPHARM,Pharma & Healthcare,Mid & small formulations
+NAVINFLUOR,Chemicals,Fluorochemicals
+NEOGEN,Chemicals,Specialty chemicals
+NEPHROPLUS,Hospitals & Diagnostics,Specialty care
+NEULANDLAB,Pharma & Healthcare,API & CDMO
+NH,Hospitals & Diagnostics,Hospital chains
+NITINSPIN,Textiles & Apparel,Yarn & fabric
+NOCIL,Chemicals,Specialty chemicals
+NRBBEARING,Auto & Auto Parts,Engine & drivetrain parts
+OAL,Chemicals,Specialty chemicals
+OLAELEC,Auto & Auto Parts,Two & three wheelers
+OLECTRA,Auto & Auto Parts,"Cars, trucks & tractors"
+OMNI,Industrial Products & Machinery,Industrial machinery
+ONESOURCE,Pharma & Healthcare,API & CDMO
+ORCHPHARMA,Pharma & Healthcare,API & CDMO
+OSWALPUMPS,Industrial Products & Machinery,Pumps & engines
+PAGEIND,Textiles & Apparel,Apparel brands & retail
+PANACEABIO,Pharma & Healthcare,Mid & small formulations
+PARAS,Defence & Aerospace,Defence electronics
+PARASHLTH,Hospitals & Diagnostics,Hospital chains
+PARKHOSPS,Hospitals & Diagnostics,Hospital chains
+PASHUPATI,Textiles & Apparel,Yarn & fabric
+PDSL,Textiles & Apparel,Garment exporters
+PERMAGN,Industrial Products & Machinery,Electronics manufacturing
+PFIZER,Pharma & Healthcare,MNC pharma
+PGHL,Pharma & Healthcare,MNC pharma
+PGIL,Textiles & Apparel,Garment exporters
+PIDILITIND,Chemicals,Specialty chemicals
+PITTIENG,Industrial Products & Machinery,Precision & aerospace parts
+POLYMED,Hospitals & Diagnostics,Medical devices
+PPLPHARMA,Pharma & Healthcare,API & CDMO
+PRAJIND,Industrial Products & Machinery,Process plant & equipment
+PRASOLCHEM,Chemicals,Specialty chemicals
+PREMEXPLN,Defence & Aerospace,"Aircraft, missiles & explosives"
+PREMIERENE,Industrial Products & Machinery,Solar equipment
+PRICOLLTD,Auto & Auto Parts,"Auto electricals, lights & batteries"
+PRINCEPIPE,Industrial Products & Machinery,Pipes & plastics
+PRIVISCL,Chemicals,Specialty chemicals
+PTCIL,Industrial Products & Machinery,Precision & aerospace parts
+RACLGEAR,Auto & Auto Parts,Auto forgings & castings
+RAINBOW,Hospitals & Diagnostics,Hospital chains
+RATNAMANI,Industrial Products & Machinery,Steel pipes & products
+RATNAVEER,Industrial Products & Machinery,Steel pipes & products
+RAYMONDLSL,Textiles & Apparel,Apparel brands & retail
+RICOAUTO,Auto & Auto Parts,Auto forgings & castings
+RKFORGE,Auto & Auto Parts,Auto forgings & castings
+ROLEXRINGS,Auto & Auto Parts,Auto forgings & castings
+ROSSARI,Chemicals,Specialty chemicals
+ROTO,Industrial Products & Machinery,Pumps & engines
+RUBICON,Pharma & Healthcare,Mid & small formulations
+SAILIFE,Pharma & Healthcare,API & CDMO
+SAIPARENT,Pharma & Healthcare,Mid & small formulations
+SAKAR,Pharma & Healthcare,Mid & small formulations
+SAMBHV,Industrial Products & Machinery,Steel pipes & products
+SANATHAN,Textiles & Apparel,Yarn & fabric
+SANDHAR,Auto & Auto Parts,"Body, glass & interiors"
+SANGAMIND,Textiles & Apparel,Yarn & fabric
+SANOFI,Pharma & Healthcare,MNC pharma
+SANOFICONR,Pharma & Healthcare,MNC pharma
+SANSERA,Auto & Auto Parts,Auto forgings & castings
+SBC,Textiles & Apparel,Garment exporters
+SCHAEFFLER,Auto & Auto Parts,Engine & drivetrain parts
+SEDEMAC,Auto & Auto Parts,"Auto electricals, lights & batteries"
+SENORES,Pharma & Healthcare,Mid & small formulations
+SETL,Industrial Products & Machinery,Process plant & equipment
+SHAKTIPUMP,Industrial Products & Machinery,Pumps & engines
+SHARDAMOTR,Auto & Auto Parts,Engine & drivetrain parts
+SHILPAMED,Pharma & Healthcare,Mid & small formulations
+SHK,Chemicals,Specialty chemicals
+SHRIPISTON,Auto & Auto Parts,Engine & drivetrain parts
+SHUKRAMED,Pharma & Healthcare,Mid & small formulations
+SIGMAADV,Defence & Aerospace,"Aircraft, missiles & explosives"
+SJS,Auto & Auto Parts,"Body, glass & interiors"
+SMLMAH,Auto & Auto Parts,"Cars, trucks & tractors"
+SMSPHARMA,Pharma & Healthcare,API & CDMO
+SOLARA,Pharma & Healthcare,API & CDMO
+SOLARINDS,Defence & Aerospace,"Aircraft, missiles & explosives"
+SONACOMS,Auto & Auto Parts,"Auto electricals, lights & batteries"
+SPAL,Textiles & Apparel,Garment exporters
+SPARC,Pharma & Healthcare,Mid & small formulations
+SPECTRUM,Industrial Products & Machinery,Electronics manufacturing
+SPORTKING,Textiles & Apparel,Yarn & fabric
+SRF,Chemicals,Fluorochemicals
+SSWL,Auto & Auto Parts,"Body, glass & interiors"
+STAR,Pharma & Healthcare,Mid & small formulations
+SUDEEPPHRM,Chemicals,Specialty chemicals
+SUNDRMFAST,Auto & Auto Parts,Auto forgings & castings
+SUNPHARMA,Pharma & Healthcare,Large formulations
+SUPRAJIT,Auto & Auto Parts,"Brakes, suspension & controls"
+SUPREMEIND,Industrial Products & Machinery,Pipes & plastics
+SUPRIYA,Pharma & Healthcare,API & CDMO
+SURAKSHA,Hospitals & Diagnostics,Diagnostics
+SURYAROSNI,Industrial Products & Machinery,Steel pipes & products
+SUVEN,Pharma & Healthcare,API & CDMO
+SUZLON,Industrial Products & Machinery,Wind energy
+SWARAJ,Textiles & Apparel,Yarn & fabric
+SYMBIOTEC,Pharma & Healthcare,API & CDMO
+SYNCOMF,Pharma & Healthcare,Mid & small formulations
+SYNGENE,Pharma & Healthcare,API & CDMO
+SYRMA,Industrial Products & Machinery,Electronics manufacturing
+TALBROAUTO,Auto & Auto Parts,Engine & drivetrain parts
+TATVA,Chemicals,Specialty chemicals
+TEGA,Industrial Products & Machinery,Industrial machinery
+TENNIND,Auto & Auto Parts,Engine & drivetrain parts
+THERMAX,Industrial Products & Machinery,Process plant & equipment
+THYROCARE,Hospitals & Diagnostics,Diagnostics
+TIINDIA,Auto & Auto Parts,Engine & drivetrain parts
+TIMETECHNO,Industrial Products & Machinery,Pipes & plastics
+TMCV,Auto & Auto Parts,"Cars, trucks & tractors"
+TMPV,Auto & Auto Parts,"Cars, trucks & tractors"
+TONBO,Defence & Aerospace,Defence electronics
+TORNTPHARM,Pharma & Healthcare,Large formulations
+TRIDENT,Textiles & Apparel,Home textiles
+TRITURBINE,Industrial Products & Machinery,Process plant & equipment
+TRIVENIPT,Industrial Products & Machinery,Process plant & equipment
+TVSMOTOR,Auto & Auto Parts,Two & three wheelers
+UNIMECH,Defence & Aerospace,"Aircraft, missiles & explosives"
+UNIPARTS,Auto & Auto Parts,Engine & drivetrain parts
+UNOMINDA,Auto & Auto Parts,"Auto electricals, lights & batteries"
+USHAMART,Industrial Products & Machinery,Steel pipes & products
+UTLSOLAR,Industrial Products & Machinery,Solar equipment
+VARROC,Auto & Auto Parts,"Auto electricals, lights & batteries"
+VENUSPIPES,Industrial Products & Machinery,Steel pipes & products
+VENUSREM,Pharma & Healthcare,Mid & small formulations
+VIJAYA,Hospitals & Diagnostics,Diagnostics
+VIKRAMSOLR,Industrial Products & Machinery,Solar equipment
+VIMTALABS,Pharma & Healthcare,API & CDMO
+VINATIORGA,Chemicals,Specialty chemicals
+VISHNU,Chemicals,Specialty chemicals
+VIYASH,Pharma & Healthcare,API & CDMO
+VSTTILLERS,Auto & Auto Parts,"Cars, trucks & tractors"
+VTL,Textiles & Apparel,Yarn & fabric
+WAAREEENER,Industrial Products & Machinery,Solar equipment
+WAAREERTL,Industrial Products & Machinery,Solar equipment
+WALCHANNAG,Industrial Products & Machinery,Process plant & equipment
+WANBURY,Pharma & Healthcare,API & CDMO
+WEBELSOLAR,Industrial Products & Machinery,Solar equipment
+WELCORP,Industrial Products & Machinery,Steel pipes & products
+WELSPUNLIV,Textiles & Apparel,Home textiles
+WHEELS,Auto & Auto Parts,"Body, glass & interiors"
+WINDLAS,Pharma & Healthcare,API & CDMO
+WOCKPHARMA,Pharma & Healthcare,Mid & small formulations
+YASHO,Chemicals,Specialty chemicals
+YATHARTH,Hospitals & Diagnostics,Hospital chains
+ZENTEC,Defence & Aerospace,Defence electronics
+ZFCVINDIA,Auto & Auto Parts,"Brakes, suspension & controls"
+ZIMLAB,Pharma & Healthcare,Mid & small formulations
+ZOTA,Pharma & Healthcare,Mid & small formulations
+ZYDUSLIFE,Pharma & Healthcare,Large formulations
